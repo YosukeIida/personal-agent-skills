@@ -1,87 +1,52 @@
 ---
 name: devshell-setup
 description: >
-  Nix devshell を新しいリポジトリに追加・確認・保守するスキル。
-  「devshell 追加して」「.envrc 作って」「direnv 設定して」「devshell が効いていない」
-  「nix の python / uv が使われているか確認して」「nixpkgs にパッケージがあるか確認して」
-  「nix GC して」などの場面で使う。テンプレートは dotfiles/templates/（python-uv / node）。
+  repo の開発環境（Python は uv、node・bun や言語の外の道具は Nix devshell）を新しい repo に
+  用意・確認・保守するスキル。「devshell 追加して」「.envrc 作って」「direnv 設定して」
+  「devshell が効いていない」「この repo で node を使えるようにして」「nixpkgs にパッケージがあるか確認して」
+  「nix GC して」などの場面で使う。テンプレートは dotfiles/templates/node。
 allowed-tools: Bash(cp:*), Bash(mkdir:*), Bash(direnv:*), Bash(which:*), Bash(echo:*)
 ---
 
-# Nix devshell のセットアップと確認
+# repo の開発環境のセットアップと確認
 
-## 新しい repo に devshell を追加する
+## どれを使うか
 
-### 標準テンプレート（uv + Node.js）
+- **Python だけの repo**: devshell を置かない。`pyproject.toml`・`uv.lock`・`.python-version` を置き、`uv sync` で `.venv` を作る。python は uv が版ごとそろえるので、nix の python は使わない
+- **node・bun や言語の外の道具（emscripten、cmake など）が要る repo**: Nix devshell を置く
+- **repo に devshell を書けない repo**（他人の repo、共有の repo）で node だけが要る: git に載らない `.envrc` で dotfiles の共通の devshell を読む
 
-Claude Code を使う repo はこれを使う。Python (uv) と Node.js (npm) の両方が入る。
+  ```bash
+  echo 'use flake ~/workspace/github.com/YosukeIida/dotfiles#node' > .envrc
+  echo '.envrc' >> .git/info/exclude
+  direnv allow
+  ```
+
+Claude Code では、node・npm・npx・python は runtime のガード（dotfiles の `tools/agent-switch/runtime-guards/`）を通る。devshell があればその本物に渡り、無ければ node は断られ、python は uv の python で動く。
+
+## repo に devshell を追加する（node）
 
 ```bash
 cd ~/workspace/github.com/<org>/<repo>
 mkdir -p nix
-cp ~/workspace/github.com/YosukeIida/dotfiles/templates/python-uv/nix/flake.nix nix/
-cp ~/workspace/github.com/YosukeIida/dotfiles/templates/python-uv/nix/flake.lock nix/
+cp ~/workspace/github.com/YosukeIida/dotfiles/templates/node/nix/flake.nix nix/
+cp ~/workspace/github.com/YosukeIida/dotfiles/templates/node/nix/flake.lock nix/
 echo 'use flake ./nix' > .envrc
 direnv allow
 ```
 
-`nix flake init -t` は使わない（`~/.config/nix-darwin` が存在しないため手動コピーで対応）。
+言語の外の道具が要るときは、`nix/flake.nix` の `packages` に足す。`nix flake init -t` は使わない（`~/.config/nix-darwin` が存在しないため手動コピーで対応）。
 
-### テンプレートの場所
+flake を `nix/` サブディレクトリに置くのは、`use flake path:.`（リポジトリ全体）だと git tree が dirty のとき毎回全ファイルを nix store にコピーして起動が遅くなるためである。
 
-`~/workspace/github.com/YosukeIida/dotfiles/templates/`
-- `python-uv/` : Python 3.13 + uv + Node.js 22
-- `node/`      : Python 3.13 + uv + Node.js 22（同じ内容）
-
-### 生成されるファイル構成
-
-```
-<repo>/
-├── nix/
-│   ├── flake.nix    # devshell の定義（git 管理する）
-│   └── flake.lock   # nixpkgs のバージョン固定（git 管理する）
-└── .envrc           # "use flake nix" の1行
-```
-
-`cd` するだけで direnv が自動的に devshell を有効化する。
-
-### devshell に含まれるもの
-
-| ツール | バージョン |
-|---|---|
-| Python | 3.13 |
-| uv | latest |
-| Node.js | 22 |
-| npm | Node.js に付属 |
-
-`UV_PYTHON_DOWNLOADS = "never"` が設定されているので、uv は nix の Python を使う。
-
-### flake を nix/ サブディレクトリに置く理由
-
-`use flake path:.`（リポジトリ全体）だと git tree が dirty のとき毎回全ファイルを
-nix store にコピーするため起動が遅くなる。`nix/` に置くことで対象が2ファイルだけになり高速化される。
-
-## devshell が有効かを確認する手順
-
-プロジェクトに `.envrc` がある場合、作業前に以下を確認する：
+## devshell が有効かを確認する
 
 ```bash
-# direnv の状態を確認
-direnv status
-# "Found RC" かつ "Loaded" になっていれば有効
-
-# nix の python / uv が使われているか確認
-which python3   # /nix/store/... → OK
-which uv        # /nix/store/... → OK
+direnv status   # "Found RC" かつ "Loaded" になっていれば有効
+which node      # /nix/store/... → OK
 ```
 
-有効でない場合は `direnv allow` を実行してから作業を開始する：
-
-```bash
-direnv allow
-```
-
-devshell が起動していない状態でパッケージが必要な場合は `uvx` を使う。
+有効でない場合は `direnv allow` を実行してから作業を開始する。Claude Code は起動した場所の `.envrc` を起動時に読む（agent-switch の claude シム）ので、devshell の repo では、その repo で Claude Code を起動する。
 
 ## Nix の保守（GC・nixpkgs 確認）
 
