@@ -5,8 +5,8 @@ description: >-
   codex plugin の codex:rescue ではなくこの skill で行う。Codex（または頼まれたときは別の Claude Code）を
   herdr-core（hc）の端末として起動し、Herdr app で呼び出し元の行の下に出して peek で見られるようにする。
   結果は hc wait と hc read で受け取る。
-  「Codex で調べて」「Codex に調査させて」「Codex に実装させて」「Codex に見てもらって」
-  「バックグラウンドで Codex に頼んで」「bg で処理して」「bg で調査して」「peek で見られるように動かして」「別の Claude Code に頼んで」などで使う。
+  user が Codex（または別の Claude Code）に調査・診断・review・実装を任せるとき、「bg で」などバックグラウンドでの処理を頼むとき、
+  peek で見られる形での実行を頼むときに使う。
   ※役割ごとの席を並べるチームは herdr-agent-team が担当する。hc の一般操作は `hc --skill` が担当する。
 ---
 
