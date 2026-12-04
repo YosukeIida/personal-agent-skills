@@ -10,6 +10,7 @@
     { "role": "design",         "caller": true, "kind": "claude", "model": "opus", "effort": "medium" },
     { "role": "orchestrator",   "kind": "claude", "model": "sonnet",      "effort": "medium" },
     { "role": "implementation", "kind": "codex",  "model": "gpt-6.2-sol", "effort": "medium", "account": "personal" },
-    { "role": "review",         "kind": "claude", "model": "opus",        "effort": "medium" }
+    { "role": "review",         "kind": "claude", "model": "opus",        "effort": "medium" },
+    { "role": "implementation-2", "kind": "codex", "model": "gpt-6.2-sol", "effort": "medium", "account": "personal" }
   ]
 }

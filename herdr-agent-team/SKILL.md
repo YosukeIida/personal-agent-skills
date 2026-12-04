@@ -57,8 +57,9 @@ orchestrator からの報告は、design のこのセッションに `<hc from="
 | orchestrator | `<T>-orchestrator` | claude | sonnet | medium | |
 | implementation | `<T>-implementation` | codex | gpt-6.2-sol | medium | personal |
 | review | `<T>-review` | claude | opus | medium | |
+| implementation-2 | `<T>-implementation-2` | codex | gpt-6.2-sol | medium | personal |
 
-設計とスコープは Claude（Opus）、実装は Codex（Sol）、レビューは Claude（Opus）が受け持つ。design は caller なので、設定の model と effort は希望する既定値の記録であり、呼び出し元のセッションを自動では変更しない。
+設計とスコープは Claude（Opus）、実装は Codex（Sol）の 2 席、レビューは Claude（Opus）が受け持つ。implementation-2 は `<team>-2` のタブに置く。design は caller なので、設定の model と effort は希望する既定値の記録であり、呼び出し元のセッションを自動では変更しない。
 `--set <role>.<key>=<value>` で、無い役割（`implementation-2` など）を足すこともできる。
 codex の席は `tier=fast` で Fast（`-c service_tier`）にできる。kind ごとの起動フラグは `config/kind-flags.json`（**`<kind> --help` で確かめてから足す**）。
 
