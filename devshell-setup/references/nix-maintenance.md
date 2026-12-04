@@ -6,12 +6,12 @@
 nix-collect-garbage -d   # 古い世代も含めて全削除
 ```
 
-`-d` を付けると darwin-rebuild のロールバックはできなくなる（問題なければ OK）。
+`-d` を付けると darwin-rebuild のロールバックはできなくなる（問題なければ OK）．
 
 ## nixpkgs にパッケージが存在するか確認する方法
 
-`nix search nixpkgs <package>` はレジストリのキャッシュを参照するため、
-flake.lock でピンしたバージョンと一致しないことがある。正確に確認するには：
+`nix search nixpkgs <package>` はレジストリのキャッシュを参照するため，
+flake.lock でピンしたバージョンと一致しないことがある．正確に確認するには：
 
 ```bash
 # Web（確実・手軽）
