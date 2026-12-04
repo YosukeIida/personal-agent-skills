@@ -1,6 +1,6 @@
 ---
 name: install-skill
-description: "Install a Claude Code .skill file into dotfiles. Usage: /install-skill <path-to-file.skill>"
+description: "Install a Claude Code .skill file into dotfiles-private or personal-agent-skills. Usage: /install-skill <path-to-file.skill>"
 allowed-tools: Bash(mkdir:*), Bash(unzip:*), Read, Write
 ---
 
@@ -14,12 +14,13 @@ Install a `.skill` file into a dotfiles-managed skills location so it becomes av
 ## Steps
 
 1. Determine the skill name from the filename (strip `.skill` extension)
-2. **Ask the user whether to install into private or public dotfiles** before proceeding
+2. **Ask the user whether to install into private (dotfiles-private) or public (personal-agent-skills)** before proceeding
 3. If the file is in `~/Downloads/`, warn the user that macOS may block terminal access and ask them to move it to `~/Desktop/` or `~/workspace/` first
-4. Create the destination directory: `<target>/<skill-name>/`
-5. Extract using: `unzip -j <file> "*/SKILL.md" -d <dest> 2>/dev/null || unzip -j <file> "SKILL.md" -d <dest>`
-   - The `-j` flag discards subdirectory paths, avoiding nested directory issues
-6. Verify `SKILL.md` exists in the destination
+4. If `<target>/<skill-name>/` already exists, ask the user before overwriting it
+5. List the archive with `unzip -Z1 <file>` and extract all of it, so `references/`, `scripts/` and other bundled files come along:
+   - every entry starts with `<skill-name>/`: `unzip -o <file> -d <target>`
+   - entries sit at the archive root: `mkdir -p <target>/<skill-name>` then `unzip -o <file> -d <target>/<skill-name>`
+6. Verify `<target>/<skill-name>/SKILL.md` exists
 7. Report the installed path
 
 ## Notes
