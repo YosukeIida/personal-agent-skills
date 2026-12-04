@@ -86,10 +86,10 @@ Read `references/prompts.md` only when you need reusable prompt templates for fu
 
 ## Cropping
 
-Run the script with `uv` so Pillow does not need to be globally installed:
+The script declares Pillow in its PEP 723 header. Run it with `uv run --script`:
 
 ```bash
-uv run --with pillow python /Users/yosuke/.codex/skills/grant-figure-assets/scripts/tight_crop_assets.py \
+uv run --script /Users/yosuke/.codex/skills/grant-figure-assets/scripts/tight_crop_assets.py \
   --input path/to/raw-assets \
   --out-dir path/to/tight-assets \
   --threshold 218 \

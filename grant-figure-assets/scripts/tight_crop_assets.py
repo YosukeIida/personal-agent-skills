@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = ["pillow"]
+# ///
 """Tight-crop white-background generated assets and optionally make a contact sheet."""
 
 from __future__ import annotations
