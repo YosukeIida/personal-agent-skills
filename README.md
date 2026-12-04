@@ -13,7 +13,7 @@ skill のみ。
 
 ```
 personal-agent-skills/
-├── browser-use/
+├── design-deliberation/
 │   └── SKILL.md
 ├── ...
 └── README.md
@@ -37,22 +37,14 @@ gh skill install YosukeIida/personal-agent-skills wrap-up --agent claude-code --
 
 | skill | 概要 |
 |---|---|
-| [browser-use](browser-use/SKILL.md) | Direct browser control via CDP for web interaction: automation, scraping, testing, screenshots, and site/app work |
-| [cc-launch-cmux-workspace](cc-launch-cmux-workspace/SKILL.md) | Launch Claude Code in a new cmux terminal workspace for a specified repository or path |
-| [cmux](cmux/SKILL.md) | End-user control of cmux topology and routing (windows, workspaces, panes/surfaces, focus, moves, reorder, identify, trigger flash) |
-| [cmux-browser](cmux-browser/SKILL.md) | End-user browser automation with cmux |
-| [cmux-customization](cmux-customization/SKILL.md) | Customize cmux for an end user (actions, layouts, shortcuts, notifications, etc.) |
-| [cmux-diagnostics](cmux-diagnostics/SKILL.md) | Run end-user cmux diagnostics (hooks, notifications, session restore, health check) |
-| [cmux-markdown](cmux-markdown/SKILL.md) | Open markdown files in a formatted viewer panel with live reload |
-| [cmux-md-katex](cmux-md-katex/SKILL.md) | 数式入り markdown ファイルを cmux のブラウザペインで KaTeX 描画してプレビューする |
-| [cmux-settings](cmux-settings/SKILL.md) | View and edit cmux settings in `~/.config/cmux/cmux.json` |
-| [cmux-workspace](cmux-workspace/SKILL.md) | Work inside the current cmux workspace and terminal |
 | [design-deliberation](design-deliberation/SKILL.md) | 妥当な答えが複数あり得る難しい決定のための Claude の進め方（設計選択・トレードオフの検討） |
-| [devshell-setup](devshell-setup/SKILL.md) | Nix devshell を新しいリポジトリに追加・確認・保守する |
+| [devshell-setup](devshell-setup/SKILL.md) | repo の開発環境（Python は uv、node・bun や言語の外の道具は Nix devshell）を用意・確認・保守する |
 | [grant-figure-assets](grant-figure-assets/SKILL.md) | Create reusable monochrome figure assets for Japanese academic grant proposals such as JSPS DC1 |
-| [install-skill](install-skill/SKILL.md) | Install a Claude Code `.skill` file into dotfiles |
-| [latex-devkit](latex-devkit/SKILL.md) | latex-devkit を使って LaTeX を Docker でビルドする |
+| [herdr-agent-team](herdr-agent-team/SKILL.md) | herdr-core（hc）と Herdr app で役割ごとの agent の席を並べ、orchestrator が仕事を渡して結果を受け取る |
+| [install-skill](install-skill/SKILL.md) | Install a Claude Code `.skill` file into dotfiles-private or personal-agent-skills |
 | [math-study-note](math-study-note/SKILL.md) | 研究の数理（測定設計・定理・手法の破れ）を、数式を追って理解できる学習用ノート（md か KaTeX 図解 HTML のどちらか1本）に再構成する |
+| [peek-hc-agent](peek-hc-agent/SKILL.md) | Codex（または別の Claude Code）を herdr-core の端末として起動し、Herdr app の peek で作業を見られる形で委譲する |
 | [research-study-guide](research-study-guide/SKILL.md) | 研究プロジェクトの成果物から、分野を知らない学生向けの学習用教材ドキュメント群を MD ファイルで生成する |
+| [wrap-up](wrap-up/SKILL.md) | セッション終了時に、user が下した判断を理由・前提つきで抽出し、レビューを経て experience へ昇格させる |
 
 各 skill の詳細なトリガー条件・使い方は各ディレクトリの `SKILL.md` を参照。
