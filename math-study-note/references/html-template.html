@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!--
-  math-study-note スキルの HTML テンプレート。
-  数値・ラベル・リンク先はすべてダミー（1.234 等）。使うときは自分のプロジェクトの値に置き換える。
-  逆に、実プロジェクトの実測値をこのテンプレートに書き戻さないこと
-  （公開 repo なので未公開データが載る／他研究の値が誤コピーされる）。
+  math-study-note スキルの HTML テンプレート．
+  数値・ラベル・リンク先はすべてダミー（1.234 等）．使うときは自分のプロジェクトの値に置き換える．
+  逆に，実プロジェクトの実測値をこのテンプレートに書き戻さないこと
+  （公開 repo なので未公開データが載る／他研究の値が誤コピーされる）．
 -->
 <html lang="ja">
 <head>
@@ -211,14 +211,14 @@ footer a{color:var(--indigo)}
 <header>
   <div class="eyebrow">ENGLISH LABEL — SUBTITLE</div>
   <h1>日本語タイトル<br><span class="accent">副題（朱で強調）</span></h1>
-  <p class="lede">誰向け・前提知識・このノートで新しく主張すること。<strong>新規の主張・新規の実測値はない</strong>ことを明記する。</p>
+  <p class="lede">誰向け・前提知識・このノートで新しく主張すること．<strong>新規の主張・新規の実測値はない</strong>ことを明記する．</p>
 </header>
 
 <!-- ============ §01 層の地図（このテンプレートの中核コンポーネント） ============ -->
 <section id="map">
   <div class="sec-label">01 / MAP — THREE LAYERS</div>
   <h2>混乱の正体は「3つの層」を同じ記号で行き来していたこと</h2>
-  <p>本文より前に層を分離する。数式は $...$ で書けば KaTeX が処理し、色は親要素から継承される。</p>
+  <p>本文より前に層を分離する．数式は $...$ で書けば KaTeX が処理し，色は親要素から継承される．</p>
 
   <div class="card">
     <div class="layer-map" role="group" aria-label="3つの層の地図">
@@ -247,11 +247,11 @@ footer a{color:var(--indigo)}
       </div>
       <div class="layer-use u3"><b>一般化した手法</b><span class="pill todo" style="align-self:flex-start">実測は未了</span></div>
     </div>
-    <p class="fig-cap">図1: 3つの層。層の間の矢印には「何をして降りたか」を書く。</p>
+    <p class="fig-cap">図1: 3つの層．層の間の矢印には「何をして降りたか」を書く．</p>
   </div>
 
   <div class="note warn">
-    <b>特に注意:</b> 混同しやすい記号のペアはここで警告する（条件付けの対象が違う等）。
+    <b>特に注意:</b> 混同しやすい記号のペアはここで警告する（条件付けの対象が違う等）．
   </div>
 </section>
 
@@ -274,12 +274,12 @@ footer a{color:var(--indigo)}
       <div class="bar-side ng">分離不能</div>
       <div class="barnote">この境界の位置が原理的に不明（$p$ が未知）</div>
     </div>
-    <p class="fig-cap">図2: 左辺は測れるのに、右辺の分割位置が決まらない。</p>
+    <p class="fig-cap">図2: 左辺は測れるのに，右辺の分割位置が決まらない．</p>
   </div>
 
   <div class="answer">
     <div class="lbl">だからこの手法が存在する</div>
-    <p style="margin:8px 0 0">手法の存在理由をここで1文にする。</p>
+    <p style="margin:8px 0 0">手法の存在理由をここで1文にする．</p>
   </div>
 </section>
 
@@ -287,13 +287,13 @@ footer a{color:var(--indigo)}
 <section id="theorem">
   <div class="sec-label">06 / THEOREM</div>
   <h2>仮定を明示して等号を出す</h2>
-  <div class="note"><b>唯一の仮定:</b> ◯◯。以降の等号はすべてこの仮定の上に載る。</div>
+  <div class="note"><b>唯一の仮定:</b> ◯◯．以降の等号はすべてこの仮定の上に載る．</div>
 
   <div class="card">
     <div class="compare" role="group" aria-label="2つの位置における真の分布とモデル分布の対比">
       <div class="method teal">
         <h3>厳密に言える側 <span class="badge teal">H = 0</span></h3>
-        <p style="font-size:14px;margin:0">例: ◯◯。真の分布が1点に集中する。</p>
+        <p style="font-size:14px;margin:0">例: ◯◯．真の分布が1点に集中する．</p>
         <div class="dist">
           <div class="col">
             <div class="dlab" style="color:var(--teal)">TRUE&nbsp; $p_i$</div>
@@ -322,7 +322,7 @@ footer a{color:var(--indigo)}
 
       <div class="method shu">
         <h3>分離できない側 <span class="badge" style="background:var(--shu)">H &gt; 0</span></h3>
-        <p style="font-size:14px;margin:0">例: ◯◯。真の分布も散る。</p>
+        <p style="font-size:14px;margin:0">例: ◯◯．真の分布も散る．</p>
         <div class="dist">
           <div class="col">
             <div class="dlab" style="color:var(--shu)">TRUE&nbsp; $p_i$</div>
@@ -345,11 +345,11 @@ footer a{color:var(--indigo)}
         </div>
         <div class="concl">
           $-\log q_i(x_i) = H(p_i \mid h_i) + D_{KL}(p_i \| q_i)$
-          <div class="ctext">2項が混ざり、<b>分離できない</b></div>
+          <div class="ctext">2項が混ざり，<b>分離できない</b></div>
         </div>
       </div>
     </div>
-    <p class="fig-cap">図3: 棒は div の height で描く。ラベルと結論式は HTML なので KaTeX が効く。</p>
+    <p class="fig-cap">図3: 棒は div の height で描く．ラベルと結論式は HTML なので KaTeX が効く．</p>
   </div>
 </section>
 
@@ -393,7 +393,7 @@ footer a{color:var(--indigo)}
         <div>① + ② + ③ $= -\log q_i(x_i) =$ 全体（恒等式・被覆率100%）</div>
       </div>
     </div>
-    <p class="fig-cap">図4: 入れ子の領域と項リストを<b>同じ色で対応させる</b>のが要点。</p>
+    <p class="fig-cap">図4: 入れ子の領域と項リストを<b>同じ色で対応させる</b>のが要点．</p>
   </div>
 </section>
 
@@ -403,7 +403,7 @@ footer a{color:var(--indigo)}
   <h2>言えること・言えないこと</h2>
   <div class="note strict"><b>言える:</b> …（仮定の個数を再掲する）</div>
   <div class="note warn"><b>言えない:</b> …（未実測・未検証・原理的限界を分けて書く）</div>
-  <p><strong>誇張しない言い方:</strong> 「完全に分離できる」ではなく<span class="term">◯◯成分を厳密に下から押さえられる</span>。</p>
+  <p><strong>誇張しない言い方:</strong> 「完全に分離できる」ではなく<span class="term">◯◯成分を厳密に下から押さえられる</span>．</p>
 </section>
 
 <!-- ============ §11 参照マップ ============ -->

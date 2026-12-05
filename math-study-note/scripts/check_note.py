@@ -1,0 +1,61 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+import re
+import sys
+from pathlib import Path
+
+REQUIRED_SECTIONS = ["map", "obstacle", "scope", "refmap"]
+MATH_OR_CODE = re.compile(
+    r"\$\$.*?\$\$|\$[^$\n]*\$|```.*?```|`[^`\n]*`|<script.*?</script>|<style.*?</style>", re.S
+)
+SVG_MATH = re.compile(r"\$|\\[A-Za-z]+|[\u2070-\u209f\u1d62-\u1d6a]")
+
+
+def check(path: Path) -> list[str]:
+    errs = []
+    text = path.read_text(encoding="utf-8")
+    html = path.suffix == ".html"
+    prose = MATH_OR_CODE.sub("", text)
+
+    if path.parent.name != "notes" or not re.fullmatch(r"\d{8}_.+_study_note\.(md|html)", path.name):
+        errs.append("置き場所と名前がnotes/YYYYMMDD_<topic>_study_note.{md,html}でない")
+    for m in re.finditer(r"\[\d+(?:\s*[,\-–]\s*\d+)*\]", prose):
+        errs.append(f"番号だけの文献参照{m.group()}がある．著者・年・短い論文名で書く")
+    for m in re.finditer(r"図\d+[a-z′']", prose):
+        errs.append(f"枝番の図番号{m.group()}がある．文書順の通し番号で振り直す")
+    caps = [int(n) for n in re.findall(r"図(\d+)(?:\*\*|</b>|</strong>)?\s*[:：]", prose)]
+    if caps != list(range(1, len(caps) + 1)):
+        errs.append(f"キャプションの図番号が1からの通し番号でない（重複・欠番・順の入れ替わり）: {caps}")
+    if re.search(r"\\mathbb\s*(?:\{\s*E\s*\}|E)\s*(?:\\(?:left|[bB]igg?l?)\s*)?[\[(]", text):
+        errs.append("添字の無い期待値\\mathbb{E}[がある．\\mathbb{E}_{x\\sim p}[と書く")
+    for svg in re.findall(r"<svg.*?</svg>", text, re.S):
+        if SVG_MATH.search(svg):
+            errs.append("SVGの中に数式がある．数式を含む図はHTML/CSSで組む")
+    link = r'(?:href|src)="([^"#]*)' if html else r"\]\(([^)#\s]*)"
+    for target in re.findall(link, text):
+        if target and ":" not in target and not (path.parent / target).exists():
+            errs.append(f"相対リンク{target}が解決しない")
+    if html:
+        for sec in REQUIRED_SECTIONS:
+            if not re.search(rf'<section\b[^>]*\bid="{sec}"', text):
+                errs.append(f'<section id="{sec}">が無い（§01・§04・§10・§11は落とさない）')
+    return errs
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("usage: check_note.py <note>...", file=sys.stderr)
+        return 2
+    bad = 0
+    for arg in sys.argv[1:]:
+        for e in check(Path(arg)):
+            print(f"NG {arg}: {e}", file=sys.stderr)
+            bad = 1
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(main())
