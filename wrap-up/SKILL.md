@@ -38,12 +38,11 @@ YosukeIida/dotfiles の claude/hooks/）と併せて，この skill だけで他
    user は前提や Why まで読んで採否を決める）．既存レコードの更新を提案するときも，更新後の本文を示す．
    **無審査で正本に入れない**
    - 宛先は cwd から機械判定しない．横断的な判断は cwd と無関係に global を提案する
-   - 昇格判定の目安: 横断2回以上・反例を知らない・一文で言語化できる．
-     満たさない単発の学びは reject（捨てる）か，repo の docs/notes 行きを提案する
 5. **格納**: accept された draft を定位置（`global/` または `<dir名>/`）へ **git mv 相当の
    ファイル移動**で昇格．reject は削除
 6. **supersede 照合**: 新レコードが既存レコードと矛盾しないか grep で確認．矛盾したら
-   旧レコードを `archive/` へ移し，新レコードの frontmatter に `supersedes:` を書く
+   旧レコードを `archive/` へ移し，新レコードの frontmatter に `supersedes:` を書く．
+   5〜6でファイルを置いたら`bash <このskillのディレクトリ>/scripts/check-experience.sh`を流し，NGを直す
 7. **knowledge の手入れ**（`$KNOWLEDGE_DIR` が設定されているときだけ．規約は
    `$KNOWLEDGE_DIR/CONVENTIONS.md` が正で，先に読む）: このセッションで分かった，repo を
    またいで使う理解を概念ノートに書くか書き直す．repo の外の作業なら作業記録も書く．
@@ -58,6 +57,5 @@ YosukeIida/dotfiles の claude/hooks/）と併せて，この skill だけで他
 ## 規律
 
 - レコードの Why・前提は user の言葉から書く．agent の推測で埋めない（分からなければ聞く）
-- ファイル名は experience/ 全体でグローバル一意（kebab-case）
 - 索引（~/.claude/experience-index.md）は触らない——SessionStart hook が再生成する
 - 1回の wrap-up で大量の draft を作らない．このセッションの判断だけに絞る
