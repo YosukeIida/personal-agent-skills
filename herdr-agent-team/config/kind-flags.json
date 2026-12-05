@@ -3,7 +3,7 @@
     "kind ごとに model / effort / account / tier と最初の指示（task）をどう渡すか。",
     "<key> は起動フラグ（argv トークンの配列）、<key>_env は agent の前に env で付ける変数（VAR=値 の配列）。",
     "{model} / {effort} / {account} / {tier} / {task} / {home} が実値に置換される。",
-    "args は常に付けるフラグ。必ず <kind> --help で確かめてから書く。",
+    "args は常に付けるフラグ。check.sh が各フラグを <kind> --help と照合する。",
     "new_session は席のセッションを新しくする操作（tell が単位の変わり目で使う）。send は送り手の端末 ID を外して送る文、keys は 1 つずつ押すキー、confirm は画面に出たら Enter を押す文。2026-11-06 に 3 つの kind で確かめた。",
     "trust は、初めてのフォルダで出る信頼の確認と、それに答えるキー。restart が ~/herdr/workspaces の下（skill が作った worktree）で起動したときだけ答える。2026-11-06 に claude・codex で確かめた。"
   ],

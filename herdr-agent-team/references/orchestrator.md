@@ -60,7 +60,7 @@ design は `Read and execute the task envelope at <path>` の1行を送ってく
 ## 4. 待つ
 
 ```bash
-bash $S wait --team <T>              # 子の知らせか、自分宛ての send が来るまで（既定 180 s で区切る）
+bash $S wait --team <T>              # 子の知らせか，自分宛ての send が来るまで（既定 180 s で区切る）
 ```
 
 返ってきた JSON の `reason` ごとに:

@@ -89,7 +89,7 @@ Read `references/prompts.md` only when you need reusable prompt templates for fu
 The script declares Pillow in its PEP 723 header. Run it with `uv run --script`:
 
 ```bash
-uv run --script /Users/yosuke/.codex/skills/grant-figure-assets/scripts/tight_crop_assets.py \
+uv run --script ~/.codex/skills/grant-figure-assets/scripts/tight_crop_assets.py \
   --input path/to/raw-assets \
   --out-dir path/to/tight-assets \
   --threshold 218 \

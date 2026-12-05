@@ -34,12 +34,12 @@ S=~/.claude/skills/herdr-agent-team/scripts/herdr-team.sh
 bash $S init --team <T> --repo <repo>          # 既定の席で設定を作る
 bash $S init --team <T> --repo <repo> --set implementation.model=gpt-6.2-sol --set implementation.effort=medium \
   --set implementation-2.kind=opencode --set implementation-2.model=opencode-go/glm-5.3-flash
-bash $S up --team <T>                          # 席を起動してペインに並べる（冪等。ペインの無い席だけを正しい位置に足す）
+bash $S up --team <T>                          # 席を起動してペインに並べる（冪等．ペインの無い席だけを正しい位置に足す）
 bash $S restart --team <T> --role <role> [--cwd <dir>]   # 席の agent を同じ端末・同じペインの中で起動し直す
 bash $S worktree add --team <T> --unit <unit> --branch <b>   # ~/herdr/workspaces/<repo>/<unit> に作る
-bash $S worktree rm --team <T> --unit <unit>   # main に入っていて変更が無く、席がいなければ消す（--keep-branch: ブランチを残して worktree だけ消す）
+bash $S worktree rm --team <T> --unit <unit>   # main に入っていて変更が無く，席がいなければ消す（--keep-branch: ブランチを残して worktree だけ消す）
 
-# 仕事を渡す: 指示をファイルに書き、パスだけを送る
+# 仕事を渡す: 指示をファイルに書き，パスだけを送る
 bash $S tell --team <T> --role orchestrator --envelope ~/.config/herdr-agent-team/<T>/envelopes/<file>.md
 
 bash $S status --team <T>
@@ -61,7 +61,7 @@ orchestrator からの報告は，design のこのセッションに `<hc from="
 
 設計とスコープは Claude（Opus），実装は Codex（Sol）の 2 席，レビューは Claude（Opus）が受け持つ．implementation-2 は `<team>-2` のタブに置く．design は caller なので，設定の model と effort は希望する既定値の記録であり，呼び出し元のセッションを自動では変更しない．
 `--set <role>.<key>=<value>` で，無い役割（`implementation-2` など）を足すこともできる．
-codex の席は `tier=fast` で Fast（`-c service_tier`）にできる．kind ごとの起動フラグは `config/kind-flags.json`（**`<kind> --help` で確かめてから足す**）．
+codex の席は `tier=fast` で Fast（`-c service_tier`）にできる．kind ごとの起動フラグは `config/kind-flags.json` に書き，repo の `check.sh` が `<kind> --help` と照合する．
 
 ## 知らないと踏むこと
 
