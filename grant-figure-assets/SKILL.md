@@ -17,10 +17,7 @@ Use this skill together with `imagegen` for proposal figure materials.
 2. Generate raw images with `imagegen`.
    - Save raw outputs under a project-local directory such as `figs/icon_assets/<batch>_raw/`.
    - Do not leave project assets only under `$CODEX_HOME/generated_images`.
-3. Tight-crop raw images with `scripts/tight_crop_assets.py`.
-   - Use a white-background threshold to find the non-white bounding box.
-   - Save cropped assets under a sibling directory such as `figs/icon_assets/<batch>_tight/`.
-   - Create a contact sheet for visual QA.
+3. Tight-crop raw images with `scripts/tight_crop_assets.py` into a sibling directory such as `figs/icon_assets/<batch>_tight/`, with a contact sheet.
 4. Inspect the contact sheet with `view_image`.
    - Regenerate any asset whose concept is wrong, whose edges are cropped, or whose image has unwanted labels/borders.
    - Re-run the crop script only for the changed assets or the whole raw folder.
@@ -28,14 +25,7 @@ Use this skill together with `imagegen` for proposal figure materials.
 
 ## Prompt Rules
 
-For JSPS/DC1-style monochrome assets:
-
-- Use black line art on pure white background.
-- Prefer crisp, print-safe, simple but recognizable illustrations over generic icon symbols.
-- Ask for square canvas and no outer frame, no grid, no labels unless labels are intentionally part of the asset.
-- State that the object should fill roughly 70-80% of the canvas with about 10% padding.
-- For HTML reconstruction, keep text labels in HTML/CSS whenever possible and keep PNG assets label-free.
-- If a generated sheet includes grid lines, labels, or inconsistent placement, switch to individual generation.
+For HTML reconstruction, keep text labels in HTML/CSS whenever possible and keep PNG assets label-free.
 
 ### Single-object rule (mandatory for HTML reconstruction)
 
@@ -86,8 +76,6 @@ Read `references/prompts.md` only when you need reusable prompt templates for fu
 
 ## Cropping
 
-The script declares Pillow in its PEP 723 header. Run it with `uv run --script`:
-
 ```bash
 uv run --script ~/.codex/skills/grant-figure-assets/scripts/tight_crop_assets.py \
   --input path/to/raw-assets \
@@ -96,15 +84,7 @@ uv run --script ~/.codex/skills/grant-figure-assets/scripts/tight_crop_assets.py
   --contact-sheet
 ```
 
-Useful options:
-
-- `--padding 0`: true bounding-box crop with no extra whitespace.
-- `--padding 8`: small margin for icons that visually need breathing room.
-- `--square`: center each crop on a square white canvas after tight cropping.
-- `--max-size 1024`: downscale long edges after cropping.
-- `--threshold`: pixels darker than this are treated as ink.
-
-Use `--threshold 218` as a default for generated white-background line art. Increase it if faint gray lines should count as ink; decrease it if background haze is being included.
+Other options (`--padding`, `--square`, `--max-size`): `--help`. Increase `--threshold` if faint gray lines should count as ink; decrease it if background haze is being included.
 
 ## Quality Checks
 
@@ -112,6 +92,5 @@ Before finishing, verify:
 
 - No grid lines, crop guides, or sheet borders are present in individual assets.
 - Important strokes are not cut off at the top, bottom, left, or right.
-- The background is white and the asset is grayscale or black-and-white.
 - The icon concept is specific enough for the proposal text, for example POS register rather than a generic database when the user asked for POS.
 - The contact sheet makes all assets recognizable at the target display size.

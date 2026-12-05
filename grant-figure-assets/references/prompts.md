@@ -34,8 +34,6 @@ Final output should be useful as a visual reference for later HTML/CSS/SVG recon
 
 ## Icon Sheet Exploration
 
-Use only when the user explicitly wants a sheet or when exploring a shared style. Avoid using a sheet as the final source for HTML icons if grid lines or labels will be hard to remove.
-
 ```text
 Create a monochrome icon sheet for a Japanese academic proposal figure. Arrange <N> icons in a clean grid on pure white background. Use black line art, consistent stroke weight, no color, no shadows, no gradients. Add thin light-gray grid lines only if the user wants visual separation. If the sheet will be cropped into final assets, omit labels and leave generous padding.
 ```
