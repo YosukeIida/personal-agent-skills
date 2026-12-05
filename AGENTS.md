@@ -1,3 +1,3 @@
 # personal-agent-skills
 
-commit の前に `bash check.sh` を流す．
+commitの前に`bash check.sh`を流す．
