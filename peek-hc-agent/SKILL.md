@@ -12,18 +12,13 @@ description: >-
 
 # peek-hc-agent
 
-agent（Codex か Claude Code）を呼び出し元の子の端末として起動する．core が呼び出し元を `parent` として記録するので，Herdr app の Agents では呼び出し元の行の下に出て，押すと peek の小窓で agent の画面が見え，keep で tab にできる．
+agent（Codex か Claude Code）を呼び出し元の子の端末として起動し，Herdr appのAgentsで呼び出し元の行の下からpeekで見られるようにする．
 
 ## 前提
 
 - `HC_TERMINAL_ID` が無い（hc の端末の外の）セッションでは使わず，codex plugin の `codex:rescue` を使う．
 - 起動する agent は Codex を既定にする．Claude Code は，user が別の Claude Code での作業を頼んだとき（「別の Claude Code に」「peek で見られるように Claude で」など）だけ起動する．Claude Code の通常の subagent は Task tool のまま使う．
-- Codex のアカウントは personal を既定にする．labteam は user に頼まれたときだけ使う．`cx` は zsh の関数で `hc run`（sh 経由）から呼べないので，`CODEX_HOME` で指定する．
-
-| アカウント | `CODEX_HOME` |
-|---|---|
-| personal | `$HOME/.codex-personal` |
-| labteam | `$HOME/.codex-labteam` |
+- Codex のアカウントは personal を既定にする．labteam は user に頼まれたときだけ使う．`cx` は zsh の関数で `hc run`（sh 経由）から呼べないので，`CODEX_HOME`（`$HOME/.codex-<account>`）で指定する．
 
 ## 手順
 
@@ -82,4 +77,4 @@ hc ls --json | jq -r --arg p "$HC_TERMINAL_ID" '.terminals[] | select(.parent ==
 
 閉じたら，閉じた端末と，再開に使う ID（Codex はスレッド ID）を返答に書く．
 
-子は呼び出し元の Claude Code ではなく，呼び出し元の端末に属する．端末の program は Claude Code を起動した zsh なので，`hc run` の既定（`die_with_parent`）は Claude Code の終了では効かない．そのため，Claude Code の SessionEnd hook（dotfiles の `claude/hooks/peek-hc-agent-cleanup.sh`）が，セッションの終了時（ctrl-c，`/exit`，`/clear`）に，その端末の子のうち label `peek-hc-agent=1` の agent を状態によらず閉じる．作業中の agent も閉じるが，会話は上の方法で再開できる．
+セッションの終了時には，Claude CodeのSessionEnd hook（dotfilesの`claude/hooks/peek-hc-agent-cleanup.sh`）がlabel `peek-hc-agent=1`の子を状態によらず閉じる．作業中のagentも閉じるが，会話は上の方法で再開できる．
