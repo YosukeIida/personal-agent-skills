@@ -9,7 +9,7 @@ from pathlib import Path
 
 REQUIRED_SECTIONS = ["map", "obstacle", "scope", "refmap"]
 MATH_OR_CODE = re.compile(
-    r"\$\$.*?\$\$|\$[^$\n]*\$|```.*?```|`[^`\n]*`|<script.*?</script>|<style.*?</style>", re.S
+    r"\$\$.*?\$\$|\$[^$\n]*\$|```.*?```|`[^`\n]*`|<(script|style|code|pre)\b.*?</\1>", re.S
 )
 SVG_MATH = re.compile(r"\$|\\[A-Za-z]+|[\u2070-\u209f\u1d62-\u1d6a]")
 
