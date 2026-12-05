@@ -4,7 +4,7 @@ description: "Install a Claude Code .skill file into dotfiles-private or persona
 allowed-tools: Bash(mkdir:*), Bash(unzip:*), Read, Write
 ---
 
-Install a `.skill` file into a dotfiles-managed skills location so it becomes available globally in Claude Code.
+Install a `.skill` file into a dotfiles-managed skills location. A new skill directory appears in `~/.claude/skills` and `~/.codex/skills` only after the user runs `darwin-switch`.
 
 ## Target directories
 
@@ -21,9 +21,8 @@ Install a `.skill` file into a dotfiles-managed skills location so it becomes av
    - every entry starts with `<skill-name>/`: `unzip -o <file> -d <target>`
    - entries sit at the archive root: `mkdir -p <target>/<skill-name>` then `unzip -o <file> -d <target>/<skill-name>`
 6. Verify `<target>/<skill-name>/SKILL.md` exists
-7. Report the installed path
+7. Report the installed path, and if the skill directory is new, tell the user to run `darwin-switch`
 
 ## Notes
 
 - If the user doesn't provide a path, ask for it
-- If `~/Downloads/` access fails with "Operation not permitted", instruct the user to move the file to `~/Desktop/` or `~/workspace/` (macOS privacy restriction)
