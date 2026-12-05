@@ -10,13 +10,12 @@ nix-collect-garbage -d   # 古い世代も含めて全削除
 
 ## nixpkgs にパッケージが存在するか確認する方法
 
-`nix search nixpkgs <package>` はレジストリのキャッシュを参照するため，
-flake.lock でピンしたバージョンと一致しないことがある．正確に確認するには：
+`nix search nixpkgs`と`nix eval nixpkgs#…`はどちらもregistryの`nixpkgs`（systemのflakeのピン）を引き，repoのflake.lockは見ない．repoのピンで確かめるときは`--inputs-from`でそのflakeを指す．
 
 ```bash
 # Web（確実・手軽）
 # https://search.nixos.org/packages → チャンネルを "unstable" にして検索
 
-# CLI（flake.lock のピンに対して確認）
-nix eval nixpkgs#<attribute>.pname   # 例: nix eval nixpkgs#python3Packages.twscrape.pname
+# CLI（repoのflake.lockのピンに対して確認）
+nix eval --inputs-from ./nix nixpkgs#<attribute>.pname   # 例: nix eval --inputs-from ./nix nixpkgs#python3Packages.twscrape.pname
 ```
