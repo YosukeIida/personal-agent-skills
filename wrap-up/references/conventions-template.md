@@ -48,7 +48,9 @@ when-commands: 'git push, mcp__slack' # コマンドかツールの名前の先�
 が毎セッション生成するキャッシュ．手で編集しない．1行形式:
 
 ```
-- [decision/S] permission-rules-as-wildcards — allow はコマンド単位ワイルドカードで書く
+- [feedback/A] permission-rules-as-wildcards（global） — 場面: permissions.allow, 許可ルール / パス: */.claude/settings*.json
+- [feedback/B] stop-when-original-goal-becomes-infeasible（global） — 依頼された作業の途中で，当初の目的が達成できないと判断したら，その時点で作業を止め…
 ```
 
+場面（when-*）の付いたレコードは名前と場面だけを載せ，本文はhookが場面に合わせて差し込む．場面の無いレコードは判断の全文を載せる．
 行数の上限は置かない．古くなったレコードは supersede と archive で入れ替える．
