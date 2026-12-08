@@ -15,6 +15,9 @@
 type: decision        # decision / lens / user / feedback / project / reference
 last-verified: 2026-08-28
 supersedes:           # 置き換えた旧レコード名（あれば）
+when-words: 'HANDOVER, 引き継ぎ書'     # userの発言に出る語
+when-paths: '*/HANDOVER*.md'          # 操作したファイルのパスのglob
+when-commands: 'git push, mcp__slack' # コマンドかツールの名前の先頭
 ---
 **判断**: <一文で>
 **Why**: <なぜそう決めるのか>
@@ -25,6 +28,11 @@ supersedes:           # 置き換えた旧レコード名（あれば）
 
 - **確度**: S＝実測・データ裏付き / A＝複数回の経験・複数ソース一致 / B＝1回の判断
 - drafts/ のレコードのみ `proposed: global | <dir名>` を frontmatter に追加する
+- **when-***: そのレコードが効く場面．hook（YosukeIida/dotfiles の `claude/hooks/knowledge-recall.py`）が，一致したレコードの判断・Why・前提・確度を，1回に1件，同じセッションで1回だけ差し込む．値は `'` で囲み，`,` で区切る
+  - `when-words`: 発言に1語でも出たら差し込む．英数字の語は大文字小文字を区別せず語の境目で，それ以外は部分一致で照合する．単独で場面を絞れない汎用の語は使わない
+  - `when-paths`: 道具が読み書きしたパスに一致したら，その操作の後に差し込む．`*` は `/` もまたぐ
+  - `when-commands`: シェルのコマンドの区切りごとの先頭か，ツールの名前の先頭に一致したら，その操作の後に差し込む
+- 差し込まれたレコードの前提が外れていたら，agent は返答に「前提が外れた: <名前>」と書く．wrap-up がこの行を拾う
 
 ## 規律
 
@@ -43,4 +51,4 @@ supersedes:           # 置き換えた旧レコード名（あれば）
 - [decision/S] permission-rules-as-wildcards — allow はコマンド単位ワイルドカードで書く
 ```
 
-行数の上限はhook（experience-inject.shの`LIMIT`）が持つ．超えたら警告が出るので棚卸し（archive 送り・supersede）する．
+行数の上限は置かない．古くなったレコードは supersede と archive で入れ替える．
