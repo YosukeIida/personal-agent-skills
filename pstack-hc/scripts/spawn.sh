@@ -35,7 +35,7 @@ repo="$(git rev-parse --show-toplevel)"
 branch=""
 if [ -n "$rev" ]; then
   cwd="$workspaces/$(basename "$repo")/$name"
-  branch="pstack/$name"
+  branch="pstack/$name/work"
   [ "$dry" = 1 ] || git -C "$repo" worktree add -q -b "$branch" "$cwd" "$rev"
 fi
 cwd="${cwd:-$repo}"
@@ -65,7 +65,7 @@ if [ "$kind" = codex ]; then
     common="$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)"
     gitdir="$common/worktrees/$name"
     [ "$dry" = 1 ] || gitdir="$(git -C "$cwd" rev-parse --absolute-git-dir)"
-    cmd+=(--add-dir "$gitdir" --add-dir "$common/objects" --add-dir "$common/refs/heads/pstack" --add-dir "$common/logs")
+    cmd+=(--add-dir "$gitdir" --add-dir "$common/objects" --add-dir "$common/refs/heads/pstack/$name" --add-dir "$common/logs/refs/heads/pstack/$name")
   fi
   trust='Trust this folder?'; keys=(enter)
 else

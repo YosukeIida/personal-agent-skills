@@ -28,7 +28,7 @@ PSTACK_HC=1 claude
 1. 拒否されたAgent呼び出しのpromptを，そのまま指示書のファイルに書く（`f=$(mktemp -t pstack-hc)`）．
 2. 下の「役の表」でkind・model・effort・書くかを決め，repoの中で`bash $S`を実行する．
    - `subagent_type`が`pstack:poteto-agent`なら`--poteto`（子が最初にpoteto-modeのSKILL.mdを読む）
-   - 書く子は`--write --worktree <rev>`．`~/herdr/workspaces/<repo>/<name>`にbranch`pstack/<name>`で作る．Cursorの`environment: "cloud"`（Claude Code版の`isolation: "worktree"`）もこれにする
+   - 書く子は`--write --worktree <rev>`．`~/herdr/workspaces/<repo>/<name>`にbranch`pstack/<name>/work`で作る．Cursorの`environment: "cloud"`（Claude Code版の`isolation: "worktree"`）もこれにする
    - 読むだけの子は`--cwd <dir>`（省くとrepoの本体）．書く子の差分を見るときは，そのworktreeのパスを渡す
    ```sh
    bash $S --name fix-search --kind codex --model gpt-6.2-sol --effort medium --write --worktree HEAD --poteto --brief "$f"
@@ -43,9 +43,9 @@ PSTACK_HC=1 claude
    - `done`・`idle`: `hc read <t> --lines 400`で最後の返答を読む．報告をうのみにせず，pstackの手順どおり差分と検証を自分で確かめる
    - `blocked`: 承認か質問で止まっている．`hc read <t>`で読み，何を求めているかをuserに伝える．答えるのはuserである（peekから）
    - 空: 起動直後の確認の画面で止まっている．画面を読み，userに伝える
-6. commitさせるかは指示書で決める．userがcommitを許可した範囲なら，指示書に「branch`pstack/<name>`にcommitしてよい」と書き，子にcommitさせてSHAを報告させる．許可が無ければ，子は変更を残して止まり，親が`git -C <worktree> diff`で確かめてから扱う．検証役には，確かめたcommitのSHAを渡す．
+6. commitさせるかは指示書で決める．userがcommitを許可した範囲なら，指示書に「branch`pstack/<name>/work`にcommitしてよい」と書き，子にcommitさせてSHAを報告させる．許可が無ければ，子は変更を残して止まり，親が`git -C <worktree> diff`で確かめてから扱う．検証役には，確かめたcommitのSHAを渡す．
 7. 同じ子に続きを頼むときは`hc send <t> -- "<指示>"`で送り，4から繰り返す．新しい仕事は，pstackの規則どおり新しい子に渡す．
-8. 片付ける．結果を取り込んだ子は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>`で消す．
+8. 片付ける．結果を取り込んだ子は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．
 
 ## 役の表
 
@@ -63,7 +63,7 @@ PSTACK_HC=1 claude
 
 ## 知らないと踏むこと
 
-- Codexのsandboxは，worktreeのgit管理領域（`.git/worktrees/<name>`）への書き込みを止めるので，そのままではcommitできない．spawn.shは，書く子に`--add-dir`で`.git/worktrees/<name>`・`.git/objects`・`.git/refs/heads/pstack`・`.git/logs`だけを足す．`.git/hooks`・`.git/config`・ほかのbranchのrefには書けないまま残る（codex-cli 0.175.0，2026-12-12に確認）
+- Codexのsandboxは，worktreeのgit管理領域（`.git/worktrees/<name>`）への書き込みを止めるので，そのままではcommitできない．spawn.shは，書く子に`--add-dir`で`.git/worktrees/<name>`・`.git/objects`・`.git/refs/heads/pstack/<name>`・`.git/logs/refs/heads/pstack/<name>`だけを足す．gitはrefの隣に`.lock`を作るので，ref 1つではなくディレクトリを足す必要がある．branchを子ごとのディレクトリ（`pstack/<name>/work`）に置くのは，ほかの子のbranchを書けないようにするためである．`.git/hooks`・`.git/config`・`logs/HEAD`・ほかの子や`master`のrefには書けないまま残る（codex-cli 0.175.0，2026-12-12に確認）
 - read-onlyのCodexは，ファイルを書くコマンド（テスト・build・`compileall`のキャッシュ）を実行できない（`Operation not permitted`，2026-12-12に確認）．検証役を読む子にしない
 - Codexの子はsandboxからhcのsocketに届かない．子に`hc send`で報告させず，親が`hc wait`・`hc read`で受け取る
 - 信頼の確認に答えるのは，`~/herdr/workspaces`の下でrepoに登録されたworktreeだけである．repoの本体などで出た確認は，spawn.shが`blocked:`を出して残すので，userが答える．Claude Code 2.1.341の確認の画面は状態を`blocked`と報告し，hcの知らせ（`is blocked (permission)`）が届くが，spawn.shが答えた後なら作業は進んでいる．`hc get`で今の状態を見てから動く

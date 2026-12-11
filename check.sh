@@ -48,7 +48,7 @@ bash wrap-up/scripts/check-experience.sh "$t/experience" || ng 'wrap-up: 正し�
 git -C "$t" init -q pstack-repo && git -C "$t/pstack-repo" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m base
 printf 'brief\n' > "$t/brief.md"
 w="$(cd "$t/pstack-repo" && HERDR_TEAM_WORKSPACES="$t/ws" bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name w1 --kind codex --model gpt-6.2-sol --effort medium --write --worktree HEAD --brief "$t/brief.md")"
-for x in "--cwd $t/ws/pstack-repo/w1" 'CODEX_HOME=' '-s workspace-write' '-a never' '-m gpt-6.2-sol' 'model_reasoning_effort' '.git/worktrees/w1' '.git/refs/heads/pstack'; do
+for x in "--cwd $t/ws/pstack-repo/w1" 'CODEX_HOME=' '-s workspace-write' '-a never' '-m gpt-6.2-sol' 'model_reasoning_effort' '.git/worktrees/w1' '.git/refs/heads/pstack/w1 ' '.git/logs/refs/heads/pstack/w1 '; do
   grep -qF -- "$x" <<<"$w" || ng "pstack-hc: codexの書く子のコマンドに${x}が無い"
 done
 r="$(cd "$t/pstack-repo" && bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name r1 --kind claude --model opus --effort high --brief "$t/brief.md")"
