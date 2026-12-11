@@ -2,7 +2,7 @@
 name: pstack-hc
 description: >-
   公式のpstack（pstack@cursor-plugins）を書き換えずに使い，subagentだけをherdr-core（hc）の端末のCodex・Claude Codeとして起動する読み替えの層．
-  `PSTACK_HC=1 claude`で起動したセッションで，Agent toolがhook（pstack-hc-gate）に拒否され，このファイルを読むよう指示されたときに使う．
+  Herdr appの端末でpstackのskillを起動したセッションで，Agent toolがhook（pstack-hc-gate）に拒否され，このファイルを読むよう指示されたときに使う．
   ※pstackのplaybookと判断はpstackが持つ．hcの一般操作は`hc --skill`，単発の委譲はpeek-hc-agent，役割の席を並べるチームはherdr-agent-teamが担当する．
 ---
 
@@ -13,13 +13,8 @@ pstackの手順（Claude Code版の対応表`<pstack>/docs/harness/claude-code.m
 
 ## 起動
 
-Herdr appの端末で，pstackを使うセッションだけ目印を付けて起動する．
-
-```sh
-PSTACK_HC=1 claude
-```
-
-その中で`/pstack:poteto-mode <依頼>`を打つ．`PSTACK_HC`の無いセッションでは何も変わらない．
+Herdr appの端末で`claude`を起動し，`/pstack:poteto-mode <依頼>`を打つ．
+gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記録をtranscriptに見つけると，そのセッションのAgentの呼び出しを拒否してこのファイルを指す．pstackを使わないセッションと，Herdr appの外のセッションでは何も変わらない．
 
 ## Agentの呼び出しを置き換える
 
@@ -67,7 +62,8 @@ PSTACK_HC=1 claude
 - read-onlyのCodexは，ファイルを書くコマンド（テスト・build・`compileall`のキャッシュ）を実行できない（`Operation not permitted`，2026-12-12に確認）．検証役を読む子にしない
 - Codexの子はsandboxからhcのsocketに届かない．子に`hc send`で報告させず，親が`hc wait`・`hc read`で受け取る
 - 信頼の確認に答えるのは，`~/herdr/workspaces`の下でrepoに登録されたworktreeだけである．repoの本体などで出た確認は，spawn.shが`blocked:`を出して残すので，userが答える．Claude Code 2.1.341の確認の画面は状態を`blocked`と報告し，hcの知らせ（`is blocked (permission)`）が届くが，spawn.shが答えた後なら作業は進んでいる．`hc get`で今の状態を見てから動く
-- 子は`PSTACK_HC`を受け継がない（`hc run`はhcの環境で起動する）．子が別のagentを起こさないことは，指示書の末尾で縛っている
+- pstackのskillを一度起動したセッションでは，pstackと無関係なAgentの呼び出し（Explore・web-fetchなど）も拒否される．これも役の表に従ってspawn.shで起動する
+- 子のClaude Codeも，pstackのskillを起動すればgateに拒否される．spawn.shの`--poteto`は，skillを起動せずSKILL.mdを読ませる．子が別のagentを起こさないことは，指示書の末尾で縛っている
 - 書く子のworktreeは，spawn.shの`--worktree`に作らせる．pstackの手順どおり親が先に自前のworktreeを作っていたら，消してから渡す
 - 片付けの後は`hc ls --json`で子の端末が消えたかを確かめる．通しの試験では，親が片付けたと報告した子の端末が残っていた
 - 試すときは`HERDR_TEAM_WORKSPACES`をscratchpadに向け，`~/herdr/workspaces`に残さない
