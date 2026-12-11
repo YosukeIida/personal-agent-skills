@@ -1,0 +1,73 @@
+---
+name: pstack-hc
+description: >-
+  公式のpstack（pstack@cursor-plugins）を書き換えずに使い，subagentだけをherdr-core（hc）の端末のCodex・Claude Codeとして起動する読み替えの層．
+  `PSTACK_HC=1 claude`で起動したセッションで，Agent toolがhook（pstack-hc-gate）に拒否され，このファイルを読むよう指示されたときに使う．
+  ※pstackのplaybookと判断はpstackが持つ．hcの一般操作は`hc --skill`，単発の委譲はpeek-hc-agent，役割の席を並べるチームはherdr-agent-teamが担当する．
+---
+
+# pstack-hc
+
+pstackの手順（Claude Code版の対応表`<pstack>/docs/harness/claude-code.md`を含む）はそのまま従う．
+置き換えるのは，`Agent` toolで子を起動する場面だけである．子はhcの端末で動くので，Herdr appで親の行の下からpeekで見て，途中で答えられる．
+
+## 起動
+
+Herdr appの端末で，pstackを使うセッションだけ目印を付けて起動する．
+
+```sh
+PSTACK_HC=1 claude
+```
+
+その中で`/pstack:poteto-mode <依頼>`を打つ．`PSTACK_HC`の無いセッションでは何も変わらない．
+
+## Agentの呼び出しを置き換える
+
+`S=~/.claude/skills/pstack-hc/scripts/spawn.sh`
+
+1. 拒否されたAgent呼び出しのpromptを，そのまま指示書のファイルに書く（`f=$(mktemp -t pstack-hc)`）．
+2. 下の「役の表」でkind・model・effort・書くかを決め，repoの中で`bash $S`を実行する．
+   - `subagent_type`が`pstack:poteto-agent`なら`--poteto`（子が最初にpoteto-modeのSKILL.mdを読む）
+   - 書く子は`--write --worktree <rev>`．`~/herdr/workspaces/<repo>/<name>`にbranch`pstack/<name>`で作る．Cursorの`environment: "cloud"`（Claude Code版の`isolation: "worktree"`）もこれにする
+   - 読むだけの子は`--cwd <dir>`（省くとrepoの本体）．書く子の差分を見るときは，そのworktreeのパスを渡す
+   ```sh
+   bash $S --name fix-search --kind codex --model gpt-6.2-sol --effort medium --write --worktree HEAD --poteto --brief "$f"
+   ```
+   出力のJSONの`terminal`が子の端末，`cwd`が作業場所である．`blocked:`が出たら，その画面をuserに伝える．
+3. 子を並べるときは，2を続けて実行する．
+4. 待つ．Bashの`run_in_background`で次を起動し，完了の通知を受ける．ポーリングはしない．
+   ```sh
+   while r=$(hc wait --children all --timeout 600 --json); [ "$(jq -r .reason <<<"$r")" = timeout ]; do :; done; echo "$r"
+   ```
+5. 子ごとに`hc get <t> --json`の`.status.state`で分ける．
+   - `done`・`idle`: `hc read <t> --lines 400`で最後の返答を読む．報告をうのみにせず，pstackの手順どおり差分と検証を自分で確かめる
+   - `blocked`: 承認か質問で止まっている．`hc read <t>`で読み，何を求めているかをuserに伝える．答えるのはuserである（peekから）
+   - 空: 起動直後の確認の画面で止まっている．画面を読み，userに伝える
+6. commitさせるかは指示書で決める．userがcommitを許可した範囲なら，指示書に「branch`pstack/<name>`にcommitしてよい」と書き，子にcommitさせてSHAを報告させる．許可が無ければ，子は変更を残して止まり，親が`git -C <worktree> diff`で確かめてから扱う．検証役には，確かめたcommitのSHAを渡す．
+7. 同じ子に続きを頼むときは`hc send <t> -- "<指示>"`で送り，4から繰り返す．新しい仕事は，pstackの規則どおり新しい子に渡す．
+8. 片付ける．結果を取り込んだ子は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>`で消す．
+
+## 役の表
+
+| 仕事（pstackの役） | kind | model・effort | 書くか |
+|---|---|---|---|
+| 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | 原因が分かり直す箇所が限られる: `gpt-6.2-sol` medium．横断的・原因が込み入る: `gpt-6.2-astra` medium．xhighは，mediumで2回失敗したときか，userが指定したときだけ | 書く |
+| 調査（readonly, Explore） | codex | `gpt-6.2-sol` medium | 読む |
+| 検証（verification．テスト・buildを走らせる） | codex | `gpt-6.2-sol` medium | `--write --worktree <検証するSHA>`．指示書に「ソースは変えない」と書く |
+| レビュー・判断と文章（judgment and prose, interrogate reviewers） | claude | `opus`．effortはAgent呼び出しの値，無ければhigh | 読む |
+| パネル（arena runners, architect, interrogate） | 席ごとにclaudeとcodexを交互 | `opus` high と `gpt-6.2-astra` medium | 役による |
+
+- 書いた子と別の系統にレビューさせる．Codexが書いたらClaude，Claudeが書いたらCodexにする
+- modelは作業の名前ではなく中身で選ぶ．Codexのeffortは原則mediumにし，xhighは本当に重い作業だけにする（userの指定，2026-12-12）
+- Codexのアカウントはpersonal．userが指定したときだけ`--account labteam`
+
+## 知らないと踏むこと
+
+- Codexのsandboxは，worktreeのgit管理領域（`.git/worktrees/<name>`）への書き込みを止めるので，そのままではcommitできない．spawn.shは，書く子に`--add-dir`で`.git/worktrees/<name>`・`.git/objects`・`.git/refs/heads/pstack`・`.git/logs`だけを足す．`.git/hooks`・`.git/config`・ほかのbranchのrefには書けないまま残る（codex-cli 0.175.0，2026-12-12に確認）
+- read-onlyのCodexは，ファイルを書くコマンド（テスト・build・`compileall`のキャッシュ）を実行できない（`Operation not permitted`，2026-12-12に確認）．検証役を読む子にしない
+- Codexの子はsandboxからhcのsocketに届かない．子に`hc send`で報告させず，親が`hc wait`・`hc read`で受け取る
+- 信頼の確認に答えるのは，`~/herdr/workspaces`の下でrepoに登録されたworktreeだけである．repoの本体などで出た確認は，spawn.shが`blocked:`を出して残すので，userが答える．Claude Code 2.1.341の確認の画面は状態を`blocked`と報告し，hcの知らせ（`is blocked (permission)`）が届くが，spawn.shが答えた後なら作業は進んでいる．`hc get`で今の状態を見てから動く
+- 子は`PSTACK_HC`を受け継がない（`hc run`はhcの環境で起動する）．子が別のagentを起こさないことは，指示書の末尾で縛っている
+- 書く子のworktreeは，spawn.shの`--worktree`に作らせる．pstackの手順どおり親が先に自前のworktreeを作っていたら，消してから渡す
+- 片付けの後は`hc ls --json`で子の端末が消えたかを確かめる．通しの試験では，親が片付けたと報告した子の端末が残っていた
+- 試すときは`HERDR_TEAM_WORKSPACES`をscratchpadに向け，`~/herdr/workspaces`に残さない

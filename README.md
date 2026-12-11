@@ -44,6 +44,7 @@ gh skill install YosukeIida/personal-agent-skills wrap-up --agent claude-code --
 | [install-skill](install-skill/SKILL.md) | Install a Claude Code `.skill` file into dotfiles-private or personal-agent-skills |
 | [math-study-note](math-study-note/SKILL.md) | 研究の数理（測定設計・定理・手法の破れ）を、数式を追って理解できる学習用ノート（md か KaTeX 図解 HTML のどちらか1本）に再構成する |
 | [peek-hc-agent](peek-hc-agent/SKILL.md) | Codex（または別の Claude Code）を herdr-core の端末として起動し、Herdr app の peek で作業を見られる形で委譲する |
+| [pstack-hc](pstack-hc/SKILL.md) | 公式の pstack を書き換えずに使い、subagent だけを herdr-core の端末の Codex・Claude Code として起動する |
 | [research-study-guide](research-study-guide/SKILL.md) | 研究プロジェクトの成果物から、分野を知らない学生向けの学習用教材ドキュメント群を MD ファイルで生成する |
 | [wrap-up](wrap-up/SKILL.md) | セッション終了時に、user が下した判断を理由・前提つきで抽出し、レビューを経て experience へ昇格させる |
 
