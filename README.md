@@ -46,6 +46,7 @@ gh skill install YosukeIida/personal-agent-skills wrap-up --agent claude-code --
 | [peek-hc-agent](peek-hc-agent/SKILL.md) | Codex（または別の Claude Code）を herdr-core の端末として起動し、Herdr app の peek で作業を見られる形で委譲する |
 | [pstack-hc](pstack-hc/SKILL.md) | 公式の pstack を書き換えずに使い、subagent だけを herdr-core の端末の Codex・Claude Code として起動する |
 | [research-study-guide](research-study-guide/SKILL.md) | 研究プロジェクトの成果物から、分野を知らない学生向けの学習用教材ドキュメント群を MD ファイルで生成する |
+| [spec-kit](spec-kit/SKILL.md) | GitHubのSpec Kitを，入っていないprojectには自作のpreset・extensionと一緒に入れ，入っているprojectでは`speckit-*`に渡す．ERDなどの出どころも調べる |
 | [wrap-up](wrap-up/SKILL.md) | セッション終了時に、user が下した判断を理由・前提つきで抽出し、レビューを経て experience へ昇格させる |
 
 各 skill の詳細なトリガー条件・使い方は各ディレクトリの `SKILL.md` を参照。
