@@ -2,7 +2,7 @@
 name: pstack-hc
 description: >-
   公式のpstack（pstack@cursor-plugins）を書き換えずに使い，subagentだけをherdr-core（hc）の端末のCodex・Claude Codeとして起動する読み替えの層．
-  Herdr appの端末でpstackのskillを起動したセッションで，Agent toolがhook（pstack-hc-gate）に拒否され，このファイルを読むよう指示されたときに使う．
+  Herdr appの端末でpstackのskillを起動したセッションで，Agent toolがhook（pstack-hc-gate）に拒否され，このファイルを読むよう指示されたときに使う．userが`/pstack-hc`で呼ぶ必要はない．
   ※pstackのplaybookと判断はpstackが持つ．hcの一般操作は`hc --skill`，単発の委譲はpeek-hc-agent，役割の席を並べるチームはherdr-agent-teamが担当する．
 ---
 
@@ -15,6 +15,8 @@ pstackの手順（Claude Code版の対応表`<pstack>/docs/harness/claude-code.m
 
 Herdr appの端末で`claude`を起動し，`/pstack:poteto-mode <依頼>`を打つ．
 gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記録をtranscriptに見つけると，そのセッションのAgentの呼び出しを拒否してこのファイルを指す．pstackを使わないセッションと，Herdr appの外のセッションでは何も変わらない．
+
+`/pstack-hc`を打つ必要はない．gateはAgentの呼び出しを止めてこのファイルを指すだけで，子を起動する手順（役の表，spawn.shへの渡し方，待ち方，片付け）はこのファイルとscripts/spawn.shが持つ．gateはこのファイルがあることを条件に動くので，このskillを消すとgateも働かなくなり，子は通常のAgent toolで起動する．
 
 ## Agentの呼び出しを置き換える
 
