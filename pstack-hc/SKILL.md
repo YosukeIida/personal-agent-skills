@@ -41,8 +41,9 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
    - `blocked`: 承認か質問で止まっている．`hc read <t>`で読み，何を求めているかをuserに伝える．答えるのはuserである（peekから）
    - 空: 起動直後の確認の画面で止まっている．画面を読み，userに伝える
 6. commitさせるかは指示書で決める．userがcommitを許可した範囲なら，指示書に「branch`pstack/<name>/work`にcommitしてよい」と書き，子にcommitさせてSHAを報告させる．許可が無ければ，子は変更を残して止まり，親が`git -C <worktree> diff`で確かめてから扱う．検証役には，確かめたcommitのSHAを渡す．
-7. 同じ子に続きを頼むときは`hc send <t> -- "<指示>"`で送り，4から繰り返す．新しい仕事は，pstackの規則どおり新しい子に渡す．
-8. 片付ける．結果を取り込んだ子は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．
+7. repoに`backlog/`があれば，親が仕事ごとにtaskを持つ（`~/.claude/skills/herdr-agent-team/references/backlog.md`．labelの`unit:<unit>`は`--name`と同じにする）．子にはbacklogを触らせない．
+8. 同じ子に続きを頼むときは`hc send <t> -- "<指示>"`で送り，4から繰り返す．新しい仕事は，pstackの規則どおり新しい子に渡す．
+9. 片付ける．子のworktreeに判断ログがあれば，消す前に親の判断ログへ移す（`backlog.md`）．結果を取り込んだ子は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．
 
 ## 役の表
 

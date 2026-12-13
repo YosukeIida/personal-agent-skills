@@ -35,6 +35,7 @@ bash $S down --team <T>                        # このチームの端末だけ�
 1. **designを別の端末で起こし直したら，その端末で`up`を実行する．** 報告先がその端末に移り，動いている席はそのまま残る．
 2. **worker は報告せずに止まることがある**（GLM，2026-11-04）．turn の終わりは core が orchestrator に知らせるので，
    orchestrator が画面を読んで促す．
+3. **repo に `backlog/` があると，orchestrator が単位ごとの task を本体の checkout で更新する**（`references/backlog.md`）．task の状態が tasks タブに出る．backlog の変更は，統合先へ commit するときに一緒に入れる．
 
 ## 試すとき
 

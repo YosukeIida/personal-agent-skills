@@ -27,6 +27,7 @@ design は `Read and execute the task envelope at <path>` の1行を送ってく
 
 0. **単位の worktree を作る**: `bash $S worktree add --team <T> --unit <unit> --branch <branch> [--from <rev>]`．
    `.envrc`がrepoの本体の`.envrc`と違うと`direnv allow`されず警告が出るので，そのときはdesignに知らせる．worktree は自分で `git worktree add` しない．
+   **repo に `backlog/` があれば，単位ごとに task を持つ**（`references/backlog.md`．書くのは orchestrator だけ，本体の checkout で書く）．review に渡したら `Review`，design の判断待ちで止めたら `Blocked` にする．
 1. 席ごとの指示書`<unit>-<role>-<n>.md`を書き，`bash $S tell --team <T> --role implementation --envelope <file>`で渡す．`<unit>` は design から来た 1 件の仕事の名前で，
    実装 → レビュー → 修正の往復のあいだは同じ `<unit>` を使い，`<n>` だけ増やす．
 2. 自分で`/clear`・`/new`を送ったり，席を起動し直したりしない（`tell`が単位の変わり目で切り替える）．
@@ -74,7 +75,7 @@ bash $S wait --team <T>              # 子の知らせか，自分宛ての send
 
 ## 5. 単位を閉じる
 
-design がその単位を main に commit したと知らせてきたら，同じ手番で必ず `bash $S worktree rm --team <T> --unit <unit>` を実行し，worktree とブランチを消す．
+design がその単位を main に commit したと知らせてきたら，同じ手番で，worktree の判断ログを残し，review が取り込んでよいと判断していれば backlog の task を `Done` にして（`references/backlog.md`），必ず `bash $S worktree rm --team <T> --unit <unit>` を実行し，worktree とブランチを消す．
 消さずに次の単位へ進まない（worktree は 1 つ 3GB 前後あり，残すとディスクを使い切る．ararat では merge 済みの 22 個が残っていた）．
 断られたら理由を design に知らせる（席がいるなら，次の単位を渡した後，その同じ手番で消す）．
 単位の外で agent が `git worktree add` で作った検証用の worktree も，使い終えたら同じ手番で `git worktree remove` で消す．
