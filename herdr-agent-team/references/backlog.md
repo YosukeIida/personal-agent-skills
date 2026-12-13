@@ -16,10 +16,25 @@ Herdr app の tasks タブは，この task（申告）と，hc の端末の状�
 - 調べてから直すような仕事は，進めながら子の task に分けてよい（`-p <親の id>`）．分け方は仕事に合わせて決める．
 - まだ誰にも渡していない仕事は `To Do` で作る．
 
+## 書き方（tasks タブで要点が掴めるように）
+
+tasks タブは，行にタイトルを，押したときの下半分に description・notes の最後の 1 行・受け入れ条件・final summary を出す．全文と報告は「根拠のファイル」から開く．詳しい経緯は報告（`reports/`）に書き，task には要点だけを書く．
+
+- **タイトル**: どこの・何が（症状か作るもの）を短く書く．例「Sidebar: 折りたたみ後の選択が消える」「F: 取り込み画面の遷移の mock を作る」．「対応」「修正」だけのタイトルにしない
+- **description**（作るときに書く．以後は前提が変わったときだけ直す）: 次の 3 行．実装の詳細は書かない
+  - `問題: <何が起きている／何が無い>`
+  - `なぜ: <放っておくと何が困るか>`
+  - `終わり: <どうなれば完了か．受け入れ条件の要約>`
+- **受け入れ条件**（`--ac`）: 確かめられる結果を 1 行ずつ．満たしたら `--check-ac`
+- **notes**（`--append-notes`）: 1 回に 1 行．tasks タブは最後の 1 行だけを出すので，「いまどこで，次に何をするか」を書く．Blocked では最後の 1 行を「誰に・何を聞いているか（選択肢があれば並べる）」にする
+- **final summary**（Done にするとき）: 何が変わったかを 1〜2 行と，統合した commit
+
 ```bash
-cd <repo の本体> && backlog task create "<仕事の要約>" -l unit:<unit> -s "In Progress" --ref <指示書のパス> --plain
-backlog task edit <id> -s Review
-backlog task edit <id> -s Blocked --append-notes "<何を待っているか>"
+cd <repo の本体> && backlog task create "<どこの・何が>" -l unit:<unit> -s "In Progress" --ref <指示書のパス> --plain \
+  -d $'問題: …\nなぜ: …\n終わり: …' --ac "<確かめられる結果>"
+backlog task edit <id> -s Review --append-notes "review-2 に渡した．次は判定を待つ"
+backlog task edit <id> -s Blocked --append-notes "owner に聞いている: SQ-2 は 0 pt に丸めるか，4 pt を残すか"
+backlog task edit <id> -s Done --final-summary "<変わったこと>（<commit>）"
 ```
 
 ## 状態
