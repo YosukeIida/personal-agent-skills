@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<!--
+  math-study-note スキルの生成例（公開用の汎用サンプル: 分類器のクロスエントロピー分解）．
+  数値は説明用の架空例であり，特定プロジェクトの実測値ではない．
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クロスエントロピー分解と分離限界 — math-study-note 生成例</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<style>
+:root{
+  --paper:#F6F8FB;
+  --grid:rgba(43,76,126,.07);
+  --ink:#1F2937;
+  --sub:#5B6472;
+  --indigo:#2B4C7E;
+  --indigo-soft:#E7EDF6;
+  --teal:#2B7A78;
+  --teal-soft:#E4F1F0;
+  --plum:#8A4B9E;
+  --plum-soft:#F1E8F5;
+  --amber:#E8A33D;
+  --amber-soft:#FBEFD9;
+  --shu:#C43C3C;
+  --shu-soft:#F9E9E9;
+  --card:#FFFFFF;
+  --line:#D8DFE9;
+  --mono:'IBM Plex Mono',monospace;
+  --serif:'Shippori Mincho',serif;
+  --sans:'Zen Kaku Gothic New',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--ink);line-height:1.85;font-size:16px;
+  background:linear-gradient(var(--grid) 1px,transparent 1px),
+             linear-gradient(90deg,var(--grid) 1px,transparent 1px),var(--paper);
+  background-size:28px 28px,28px 28px,auto}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 80px}
+header{padding:52px 0 34px;border-bottom:3px double var(--indigo)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--indigo);margin-bottom:12px}
+h1{font-family:var(--serif);font-weight:800;font-size:clamp(24px,4.6vw,36px);line-height:1.4;color:var(--indigo)}
+h1 .accent{color:var(--shu)}
+.lede{margin-top:16px;color:var(--sub);max-width:720px}
+.lede strong{color:var(--ink)}
+section{margin-top:56px}
+.sec-label{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--indigo);
+  border-left:3px solid var(--indigo);padding-left:10px;margin-bottom:10px}
+h2{font-family:var(--serif);font-weight:700;font-size:clamp(20px,3.2vw,26px);line-height:1.5;margin-bottom:14px}
+h3{font-family:var(--serif);font-weight:700;font-size:17.5px;margin:20px 0 8px}
+p{margin-bottom:12px}
+ul,ol{margin:0 0 12px 1.4em}
+li{margin-bottom:5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;
+  box-shadow:0 1px 2px rgba(31,41,55,.04)}
+.card + .card{margin-top:16px}
+.note{background:var(--indigo-soft);border-left:4px solid var(--indigo);border-radius:0 12px 12px 0;
+  padding:13px 16px;margin:14px 0;font-size:14.5px}
+.note.warn{background:var(--shu-soft);border-left-color:var(--shu)}
+.note.strict{background:var(--teal-soft);border-left-color:var(--teal)}
+.note b{color:var(--ink)}
+.term{font-weight:700;background:linear-gradient(transparent 62%,var(--amber-soft) 62%)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px;background:var(--card);
+  border-radius:12px;overflow:hidden}
+th,td{padding:10px 13px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--indigo-soft);font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--indigo)}
+tr:last-child td{border-bottom:none}
+.tbl-wrap{overflow-x:auto}
+.pill{font-family:var(--mono);font-size:11px;border-radius:99px;padding:2px 9px;font-weight:600;
+  white-space:nowrap;display:inline-block}
+.pill.todo{background:var(--shu-soft);color:var(--shu);border:1px solid var(--shu)}
+.pill.ok{background:var(--teal-soft);color:var(--teal);border:1px solid var(--teal)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+@media(max-width:700px){.compare{grid-template-columns:1fr}}
+.method{border-radius:14px;padding:18px;border:1.5px solid}
+.method.teal{background:var(--teal-soft);border-color:var(--teal)}
+.method.plum{background:var(--plum-soft);border-color:var(--plum)}
+.method.shu{background:var(--shu-soft);border-color:var(--shu)}
+.method h3{margin-top:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.method.teal h3{color:var(--teal)}
+.method.plum h3{color:var(--plum)}
+.method.shu h3{color:var(--shu)}
+.badge{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:#fff;border-radius:99px;
+  padding:2px 10px;font-weight:600}
+.badge.teal{background:var(--teal)} .badge.plum{background:var(--plum)}
+.method ul{list-style:none;font-size:14px;margin:10px 0 0}
+.method li{padding-left:1.3em;position:relative;margin-bottom:6px}
+.method li::before{content:"—";position:absolute;left:0;opacity:.5}
+.fig-cap{font-size:13px;color:var(--sub);margin-top:8px}
+.derive{font-size:14px;color:var(--sub);margin:8px 0 0}
+.derive li{margin-bottom:4px}
+.katex-display{margin:12px 0}
+.answer{border:1.5px solid var(--teal);background:var(--teal-soft);border-radius:14px;padding:16px 20px;margin-top:16px}
+.answer .lbl{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;color:var(--teal);font-weight:600}
+footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;
+  color:var(--sub);font-family:var(--mono)}
+.layer-map{display:grid;grid-template-columns:1fr 224px;gap:10px 14px;margin:6px 0 4px}
+@media(max-width:700px){.layer-map{grid-template-columns:1fr}}
+.layer{border-radius:12px;padding:13px 15px;border:1.8px solid}
+.layer.l1{background:var(--indigo-soft);border-color:var(--indigo)}
+.layer.l2{background:var(--teal-soft);border-color:var(--teal)}
+.layer.l3{background:var(--amber-soft);border-color:var(--amber)}
+.layer .lno{font-family:var(--mono);font-size:11px;letter-spacing:.14em;font-weight:600;margin-right:10px}
+.layer.l1 .lno,.layer.l1 .lmath,.layer-use.u1 b{color:var(--indigo)}
+.layer.l2 .lno,.layer.l2 .lmath,.layer-use.u2 b{color:var(--teal)}
+.layer.l3 .lno,.layer.l3 .lmath,.layer-use.u3 b{color:#B57F22}
+.layer .lname{font-weight:700;font-size:14.5px}
+.layer .lbody{font-size:13.5px;color:var(--sub);margin-top:2px;line-height:1.65}
+.layer .lmath{margin-top:6px;font-size:14.5px}
+.layer-use{background:var(--card);border:1.2px solid var(--line);border-radius:12px;padding:11px 13px;
+  font-size:13px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.layer-use b{font-size:13px}
+.layer-use span{color:var(--sub);font-size:12px}
+.layer-arrow{grid-column:1/-1;text-align:center;font-size:12.5px;color:var(--sub);margin:-2px 0}
+.layer-arrow::before{content:"↓";display:block;font-size:18px;line-height:1.1;color:var(--indigo)}
+.layer-arrow.key{color:var(--shu);font-weight:700}
+.barfig{margin:6px 0 4px}
+.barlab{font-size:13.5px;font-weight:700;margin:12px 0 6px}
+.barlab:first-child{margin-top:0}
+.bar{border-radius:9px;height:48px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.bar.meas{background:var(--indigo-soft);border:1.8px solid var(--indigo);color:var(--indigo)}
+.bar.split{border:1.5px solid var(--line);background:linear-gradient(90deg,#F3F6FA 0 58%,#FFFFFF 58% 100%);
+  position:relative;padding:0}
+.bar.split .half{flex:1;text-align:center;color:var(--sub);font-size:14.5px}
+.bar.split .divider{position:absolute;left:58%;top:-7px;bottom:-7px;border-left:2.5px dashed var(--shu)}
+.barnote{text-align:center;font-size:12.5px;color:var(--shu);font-weight:700;margin-top:10px}
+.bar-side{font-size:12.5px;margin-top:5px;text-align:right}
+.bar-side.ok{color:var(--teal)} .bar-side.ng{color:var(--shu)}
+.dist{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
+.dist .col{background:var(--card);border-radius:10px;padding:9px 8px 6px;border:1px solid rgba(0,0,0,.06)}
+.dist .dlab{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-align:center;margin-bottom:6px}
+.bars{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:72px;border-bottom:1.4px solid var(--line)}
+.bars i{display:block;width:16px;border-radius:2px 2px 0 0}
+.dfoot{font-size:11.5px;color:var(--sub);text-align:center;margin-top:5px;line-height:1.45}
+.concl{background:var(--card);border-radius:10px;padding:10px 12px;text-align:center;margin-top:8px;border:1.4px solid}
+.method.teal .concl{border-color:var(--teal);color:var(--teal)}
+.method.shu .concl{border-color:var(--shu);color:var(--shu)}
+.concl .ctext{font-size:12.5px;color:var(--sub);margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">MATH STUDY NOTE — EXAMPLE (PUBLIC SAMPLE)</div>
+  <h1>クロスエントロピー損失の分解と<br><span class="accent">不確実性・モデル誤差の分離限界</span></h1>
+  <p class="lede">位置づけ: 分類器の負対数尤度評価をめぐる数式を，<strong>「何を測りたいか → なぜ素朴には割れないか → どの条件で等号が成り立つか」</strong>の一本の筋に再構成した学習用ノート．<strong>新規の主張・新規の実測値はない</strong>（数値は説明用の架空例）．</p>
+</header>
+
+<section id="map">
+  <div class="sec-label">01 / MAP — THREE LAYERS</div>
+  <h2>混乱の原因は「3つの層」を同じ記号 $H(p,q)$ で呼んでいたこと</h2>
+  <p>テスト損失の議論では，データセット全体の期待値・1入力の条件付き分布・クラス粗視化の3層が混線しやすい．本文に入る前に記号の層を分離する．</p>
+
+  <div class="card">
+    <div class="layer-map" role="group" aria-label="3つの層の地図">
+      <div class="layer l1">
+        <div><span class="lno">LAYER 1</span><span class="lname">データセット全体</span></div>
+        <div class="lbody">変数 $(X, Y)$ / 期待値 $\mathbb{E}_{(x,y)\sim p_{\mathrm{data}}}[\cdot]$（単位: nats / sample）</div>
+        <div class="lmath">$H(p,q) = H(Y\mid X) + \mathbb{E}_{x\sim p_X}[D_{KL}(p(\cdot\mid x)\,\|\,q(\cdot\mid x))]$</div>
+      </div>
+      <div class="layer-use u1"><b>全体評価の層</b><span>テスト平均損失の比較</span><span>内訳は直接割れない</span></div>
+
+      <div class="layer-arrow key">入力 $x$ を固定し条件付き分布へ降りる（この層の区別が抜けやすい）</div>
+
+      <div class="layer l2">
+        <div><span class="lno">LAYER 2</span><span class="lname">個別入力 $x$ の条件付き分布</span></div>
+        <div class="lbody">変数 $Y \mid X=x$ / 真の分布 $p_x(y) = p(y\mid x)$，予測 $q_x(y) = q(y\mid x)$</div>
+        <div class="lmath">$H(p_x, q_x) = H(p_x) + D_{KL}(p_x \,\|\, q_x)$&nbsp;（等号）</div>
+      </div>
+      <div class="layer-use u2"><b>厳密に等号が出る条件</b><span>決定論的標本（$H(p_x)=0$）で</span><span>$-\log q_x(y^*) = D_{KL}$</span></div>
+
+      <div class="layer-arrow">上位クラス集合 $S \subset \mathcal{Y}$ へ粗視化（データ処理不等式）</div>
+
+      <div class="layer l3">
+        <div><span class="lno">LAYER 3</span><span class="lname">粗視化ラベル $Z = \mathbf{1}\{Y \in S\}$</span></div>
+        <div class="lbody">細分類の曖昧さを潰し，合意が取れる上位カテゴリ $S$ の確率 $Q_x(S)$ のみを問う</div>
+        <div class="lmath">$-\log Q_x(S) = D_{KL}(p_x^Z \,\|\, q_x^Z) \le D_{KL}(p_x \,\|\, q_x)$</div>
+      </div>
+      <div class="layer-use u3"><b>下界による緩和評価</b><span class="pill todo" style="align-self:flex-start">実データ検証は未実施</span></div>
+    </div>
+    <p class="fig-cap">図1: 3つの層の地図．同じ $H(p,q)$ でも層1はデータセット平均，層2は入力 $x$ ごとの条件付き分布であり，分離可能性の条件は層2で初めて決まる．</p>
+  </div>
+
+  <div class="note warn">
+    <b>記号の混同に注意:</b> 単一標本の実現値損失 $-\log q_x(y)$ と期待値 $H(p_x,q_x)$ は一致しない．後者は $y \sim p_x$ の期待値であり，$p_x$ が1点分布のときに限り両者が等号で結ばれる．
+  </div>
+</section>
+
+<section id="derivation">
+  <div class="sec-label">03 / IDENTITY — STEP-BY-STEP DERIVATION</div>
+  <h2>恒等変形の導出（仮定は台の一致1点のみ）</h2>
+  <div class="card">
+    <p>入力 $x$ を固定した層2で，任意の離散分布 $p_x, q_x$（$p_x(y)&gt;0 \Rightarrow q_x(y)&gt;0$）に対して次が成り立つ．</p>
+    $$\begin{aligned}
+    H(p_x, q_x) &= -\sum_{y \in \mathcal{Y}} p_x(y) \log q_x(y) \\
+    &= -\sum_{y \in \mathcal{Y}} p_x(y) \log\!\left(p_x(y) \cdot \frac{q_x(y)}{p_x(y)}\right) \\
+    &= -\sum_{y \in \mathcal{Y}} p_x(y) \log p_x(y) + \sum_{y \in \mathcal{Y}} p_x(y) \log \frac{p_x(y)}{q_x(y)} \\
+    &= H(p_x) + D_{KL}(p_x \,\|\, q_x)
+    \end{aligned}$$
+    <ul class="derive">
+      <li>1行目: クロスエントロピーの定義（自然対数，単位は nats / sample）．</li>
+      <li>2行目: $p_x(y) &gt; 0$ の項に対して $p_x(y)/p_x(y)=1$ を掛けて割る．</li>
+      <li>3行目: $\log(ab)=\log a + \log b$ と $-\log(q/p)=\log(p/q)$ で2項に分ける．</li>
+      <li>4行目: 第1項がシャノンエントロピー $H(p_x) \ge 0$，第2項がKLダイバージェンス $D_{KL}(p_x\|q_x) \ge 0$．</li>
+    </ul>
+  </div>
+  <div class="note strict">
+    <b>近似ではない:</b> この式は絶対連続性（$p_x \ll q_x$）の1仮定のみで成立する厳密な恒等式である．
+  </div>
+</section>
+
+<section id="obstacle">
+  <div class="sec-label">04 / THE OBSTACLE</div>
+  <h2>障害: 実測テスト損失は1つの和しか与えず，2項の境界が割れない</h2>
+  <div class="card">
+    <div class="barfig" role="group" aria-label="測れる量と内訳が不明であることを示す図">
+      <div class="barlab">測れる量（テストセットでの平均負対数尤度・架空例）</div>
+      <div class="bar meas">$0.82\ \text{nats / sample}$</div>
+      <div class="bar-side ok">単一ラベル $(x_i, y_i)$ から観測可能</div>
+
+      <div class="barlab">その内訳（真の分布 $p_x$ が未知のため境界位置が定まらない）</div>
+      <div class="bar split">
+        <div class="half">$H(p_x) = ?$（ラベル固有の曖昧さ）</div>
+        <div class="divider"></div>
+        <div class="half">$D_{KL}(p_x\|q_x) = ?$（モデル誤差）</div>
+      </div>
+      <div class="bar-side ng">単一ラベルのみでは分離不能</div>
+      <div class="barnote">「データが悪いのか，モデルが悪いのか」を $0.82$ の1数値からは決められない</div>
+    </div>
+    <p class="fig-cap">図2: 左辺の合計値 $0.82\ \text{nats / sample}$ は測れるが，$p_x$ が未知である限り右辺2項の分割位置は原理的に決まらない．</p>
+  </div>
+
+  <div class="answer">
+    <div class="lbl">だから層2の条件分けと近似比較が必要になる</div>
+    <p style="margin:6px 0 0">モデル誤差 $D_{KL}$ だけを等号で切り出せるのは $H(p_x)=0$ が保証される標本に限られる．一般の曖昧標本では複数アノテータ分布や粗視化による下界評価へ切り替える必要がある．</p>
+  </div>
+</section>
+
+<section id="theorem">
+  <div class="sec-label">06 / CONDITION — EXACT VS MIXED</div>
+  <h2>仮定が成立する標本と破れる標本の対比</h2>
+  <div class="card">
+    <div class="compare" role="group" aria-label="決定論的標本と曖昧標本の対比">
+      <div class="method teal">
+        <h3>決定論的ラベル標本 <span class="badge teal">H = 0</span></h3>
+        <p style="font-size:13.5px;margin:0">真の分布が正解 $y^*$ に確率1で集中する標本．</p>
+        <div class="dist">
+          <div class="col">
+            <div class="dlab" style="color:var(--teal)">TRUE $p_x$</div>
+            <div class="bars">
+              <i style="height:68px;background:#2B7A78"></i>
+              <i style="height:0;background:#8FB3B2"></i>
+              <i style="height:0;background:#8FB3B2"></i>
+            </div>
+            <div class="dfoot">$y^*$ に確率1 → $H(p_x)=0$</div>
+          </div>
+          <div class="col">
+            <div class="dlab" style="color:var(--plum)">MODEL $q_x$</div>
+            <div class="bars">
+              <i style="height:44px;background:#8A4B9E"></i>
+              <i style="height:18px;background:#C3A6D1"></i>
+              <i style="height:10px;background:#C3A6D1"></i>
+            </div>
+            <div class="dfoot">漏れた確率＝モデル誤差のみ</div>
+          </div>
+        </div>
+        <div class="concl">
+          $-\log q_x(y^*) = D_{KL}(p_x \| q_x)$
+          <div class="ctext">観測損失が<b>全額モデル誤差</b>（等号）</div>
+        </div>
+      </div>
+
+      <div class="method shu">
+        <h3>曖昧ラベル標本 <span class="badge" style="background:var(--shu)">H &gt; 0</span></h3>
+        <p style="font-size:13.5px;margin:0">アノテータ間で判断が割れ，真の分布も散る標本．</p>
+        <div class="dist">
+          <div class="col">
+            <div class="dlab" style="color:var(--shu)">TRUE $p_x$</div>
+            <div class="bars">
+              <i style="height:40px;background:#C43C3C"></i>
+              <i style="height:30px;background:#C43C3C"></i>
+              <i style="height:16px;background:#C43C3C"></i>
+            </div>
+            <div class="dfoot">固有の不確実性 $H(p_x)&gt;0$</div>
+          </div>
+          <div class="col">
+            <div class="dlab" style="color:var(--plum)">MODEL $q_x$</div>
+            <div class="bars">
+              <i style="height:30px;background:#8A4B9E"></i>
+              <i style="height:38px;background:#8A4B9E"></i>
+              <i style="height:18px;background:#C3A6D1"></i>
+            </div>
+            <div class="dfoot">2要因が混在</div>
+          </div>
+        </div>
+        <div class="concl">
+          $H(p_x,q_x) = H(p_x) + D_{KL}(p_x \| q_x)$
+          <div class="ctext">単一ラベルでは2項が<b>分離不能</b></div>
+        </div>
+      </div>
+    </div>
+    <p class="fig-cap">図3: 決定論的標本（左・青緑）と曖昧標本（右・朱）の対比．図内の棒と数式をすべてHTML/CSSとKaTeXで組み，主張の強さを色で分けている．</p>
+  </div>
+</section>
+
+<section id="failures">
+  <div class="sec-label">07 / APPROXIMATION VS EXACT</div>
+  <h2>2つの推定実装と，それぞれに残る破れ</h2>
+  <div class="compare">
+    <div class="method plum">
+      <h3>多数決ハードラベル評価 <span class="badge plum">近似版</span></h3>
+      <ul>
+        <li>多数決ラベル $y_{\mathrm{maj}}$ を確率1とみなして $H(p_x)=0$ を仮定する．</li>
+        <li><b>破れ1（過大評価）:</b> 本来の不確実性 $H(p_x)$ までモデル誤差に計上される．</li>
+        <li><b>破れ2（較正の歪み）:</b> 曖昧標本で自信過剰なモデルを高く評価してしまう．</li>
+      </ul>
+    </div>
+    <div class="method teal">
+      <h3>複数アノテータ経験分布 <span class="badge teal">ソフト版</span> <span class="pill todo">小標本バイアス未補正</span></h3>
+      <ul>
+        <li>$K$ 人の評定割合 $\hat{p}_x$ で $H(\hat{p}_x)$ と $D_{KL}(\hat{p}_x\|q_x)$ を分離推定する．</li>
+        <li><b>破れ（有限標本バイアス）:</b> $K$ が小さいと $H(\hat{p}_x)$ は真の $H(p_x)$ を系統的に過小評価する．</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="scope">
+  <div class="sec-label">10 / SCOPE</div>
+  <h2>言えること・言えないこと</h2>
+  <div class="note strict"><b>言えること（仮定1点: $p_x \ll q_x$）:</b> (1) 同一データセット上でのモデル間のクロスエントロピー差 $H(p,q_A)-H(p,q_B)$ は，$H(p)$ が相殺するため $D_{KL}(p\|q_A)-D_{KL}(p\|q_B)$ に厳密一致する．(2) $H(p_x)=0$ が成り立つ標本部分集合では $-\log q_x(y^*) = D_{KL}(p_x\|q_x)$ が等号で成立する．(3) 上位クラス粗視化の損失は元の $D_{KL}$ の下界を与える．</div>
+  <div class="note warn"><b>言えないこと:</b> 単一ハードラベルのテスト平均損失のみから，単一モデルの絶対的なモデル誤差 $D_{KL}(p\|q)$ を分離することは原理的にできない．また粗視化下界のタイトさは対象データ未実測のため未検証である．</div>
+  <p><strong>誇張しない言い方:</strong> 「損失からモデル誤差を完全に分離できる」ではなく，<span class="term">モデル間のKL差は厳密に比較でき，絶対値については粗視化・決定論的部分集合から下界を押さえられる</span>と記述する．</p>
+</section>
+
+<section id="refmap">
+  <div class="sec-label">11 / REFERENCE MAP</div>
+  <h2>比較元と本ノートで新しく明文化した点</h2>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>内容</th><th>所在</th></tr></thead>
+    <tbody>
+      <tr><td>skillなしで生成した比較用Markdown</td><td><a href="../without-skill.md">../without-skill.md</a></td></tr>
+      <tr><td>本スキルの11節構成テンプレート</td><td><a href="../../references/structure.md">../../references/structure.md</a></td></tr>
+      <tr><td>情報理論の基礎定義（Cover &amp; Thomas, 2006, <i>Elements of Information Theory</i>, Ch.2）</td><td>§03 恒等変形の導出で参照</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">
+    <b>比較用Markdown（skillなし）に無く，本ノートで明文化したもの:</b> (a) データセット層・個別入力層・粗視化層の3層分離（§01），(b) 恒等変形の全行導出と台の一致仮定（§03），(c) 単一ラベルで2項が割れない原理的障害の可視化（§04・§06），(d) ハードラベル版とソフト版の破れの対比および未検証バッジ（§07・§10）．
+  </div>
+</section>
+
+<footer>
+  公開サンプル / math-study-note 生成例（数値は架空）
+</footer>
+
+</div>
+</body>
+</html>

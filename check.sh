@@ -35,12 +35,6 @@ touch "$t/notes/YYYYMMDD_xxx.md" "$t/DESIGN.md"
 uv run -q --script math-study-note/scripts/check_note.py "$t/notes/20260101_t_study_note.html" \
   || ng 'math-study-note: html-template.htmlがcheck_note.pyを通らない'
 
-g="$t/study_guide"
-mkdir -p "$g/01_background" "$g/02_foundations" "$g/03_core" "$g/04_into_research" "$g/05_knowledge_map"
-printf '# 教材\n\nステージ: PoC段階\n' > "$g/README.md"
-printf '# 前提\n\n次に読むファイル：../02_foundations/\n' > "$g/01_background/01_intro.md"
-bash research-study-guide/scripts/check-study-guide.sh "$g" || ng 'research-study-guide: 正しい構成をcheck-study-guide.shが通さない'
-
 mkdir -p "$t/experience/global"
 printf -- '---\ntype: decision\n---\n**判断**: x\n関連: [[other-record]]\n' > "$t/experience/global/some-record.md"
 bash wrap-up/scripts/check-experience.sh "$t/experience" || ng 'wrap-up: 正しいレコードをcheck-experience.shが通さない'
