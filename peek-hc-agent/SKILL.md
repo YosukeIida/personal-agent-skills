@@ -2,7 +2,7 @@
 name: peek-hc-agent
 description: >-
   hc の端末の中（HC_TERMINAL_ID がある）で動くセッションでは，Codex への委譲（調査・診断・review・実装）を
-  codex plugin の codex:rescue ではなくこの skill で行う．Codex（または頼まれたときは別の Claude Code）を
+  この skill で行う．Codex（または頼まれたときは別の Claude Code）を
   herdr-core（hc）の端末として起動し，Herdr app で呼び出し元の行の下に出して peek で見られるようにする．
   結果は hc wait と hc read で受け取る．
   user が Codex（または別の Claude Code）に調査・診断・review・実装を任せるとき，「bg で」などバックグラウンドでの処理を頼むとき，
@@ -16,8 +16,8 @@ agent（Codex か Claude Code）を呼び出し元の子の端末として起動
 
 ## 前提
 
-- `HC_TERMINAL_ID` が無い（hc の端末の外の）セッションでは使わず，codex plugin の `codex:rescue` を使う．
-- 起動する agent は Codex を既定にする．Claude Code は，user が別の Claude Code での作業を頼んだとき（「別の Claude Code に」「peek で見られるように Claude で」など）だけ起動する．Claude Code の通常の subagent は Task tool のまま使う．
+- `HC_TERMINAL_ID` が無い（hc の端末の外の）セッションでは使わない．手順 1 の依頼文を `CODEX_HOME=$HOME/.codex-personal codex exec -s read-only "$(cat $f)"`（実装なら `-s workspace-write`）で渡し，Bash の `run_in_background` で実行して出力を読む．
+- 起動する agent は Codex を既定にする．Claude Code は，user が別の Claude Code での作業を頼んだとき（「別の Claude Code に」「peek で見られるように Claude で」など）だけ起動する．Claude Code の通常の subagent は Agent tool のまま使う．
 - Codex のアカウントは personal を既定にする．labteam は user に頼まれたときだけ使う．`cx` は zsh の関数で `hc run`（sh 経由）から呼べないので，`CODEX_HOME`（`$HOME/.codex-<account>`）で指定する．
 
 ## 手順
