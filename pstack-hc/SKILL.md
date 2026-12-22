@@ -43,14 +43,14 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 6. commitさせるかは指示書で決める．userがcommitを許可した範囲なら，指示書に「branch`pstack/<name>/work`にcommitしてよい」と書き，子にcommitさせてSHAを報告させる．許可が無ければ，子は変更を残して止まり，親が`git -C <worktree> diff`で確かめてから扱う．検証役には，確かめたcommitのSHAを渡す．
 7. repoに`backlog/`があれば，親が仕事ごとにtaskを持つ（`~/.claude/skills/herdr-agent-team/references/backlog.md`．labelの`unit:<unit>`は`--name`と同じにする）．子にはbacklogを触らせない．
 8. 同じ子に続きを頼むときは`hc send <t> -- "<指示>"`で送り，4から繰り返す．新しい仕事は，pstackの規則どおり新しい子に渡す．
-9. 片付ける．子のworktreeに判断ログがあれば，消す前に親の判断ログへ移す（`backlog.md`）．結果を取り込んだ子は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．
+9. 片付ける．子のworktreeに判断ログがあれば，消す前に親の判断ログへ移す（`backlog.md`）．結果を取り込んだ子（`idle`・`done`）は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．
 
 ## 役の表
 
 | 仕事（pstackの役） | kind | model・effort | 書くか |
 |---|---|---|---|
 | 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | 原因が分かり直す箇所が限られる: `gpt-6.2-sol` medium．横断的・原因が込み入る: `gpt-6.2-astra` medium．xhighは，mediumで2回失敗したときか，userが指定したときだけ | 書く |
-| 調査（readonly, Explore） | codex | `gpt-6.2-sol` medium | 読む |
+| 調査（readonly, Explore） | codex | 要因が分かり範囲が限られる: `gpt-6.2-sol` medium．要因が絡みそう・横断的: `gpt-6.2-astra` medium | 読む |
 | 検証（verification．テスト・buildを走らせる） | codex | `gpt-6.2-sol` medium | `--write --worktree <検証するSHA>`．指示書に「ソースは変えない」と書く |
 | レビュー・判断と文章（judgment and prose, interrogate reviewers） | claude | `opus`．effortはAgent呼び出しの値，無ければhigh | 読む |
 | パネル（arena runners, architect, interrogate） | 席ごとにclaudeとcodexを交互 | `opus` high と `gpt-6.2-astra` medium | 役による |

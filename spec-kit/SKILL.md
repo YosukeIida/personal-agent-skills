@@ -5,8 +5,8 @@ description: >-
   projectに`.specify/`が無ければ，Spec Kitと自作のpreset（design-diagrams）・extension（screen-flow）を入れる．
   有れば，projectの`speckit-*`のskillに渡す．
   ERD・設計図・仕様書がSpec Kitで作られたものかも調べる．
-  「spec-kitを使って」「speckitで」「spec-kitを入れて」「spec-kitでERDを作って」
-  「このERDはspec-kitで作られている？」「spec-kitの成果物？」などで使う．
+  userがprojectでSpec Kitを使う・入れることを頼むとき，ERD・設計図・仕様書をSpec Kitで作るよう頼むとき，
+  既存のERD・仕様書がSpec Kitで作られたものかを尋ねるときに使う．
   ※各工程（specify・plan・tasksなど）の手順は，projectに入った`speckit-*`のskillが担当する．
 ---
 # spec-kit
