@@ -2,8 +2,7 @@
 name: wrap-up
 description: >
   セッション終了時の知識抽出．「このセッションを終了しよう」「wrap-upして」「セッションを
-  締めて」「今日の判断をまとめて」などで発動．また，経験知の索引に「未 wrap-up のセッションが
-  N 件ある」という通知が出ていて user が「やる」と答えたときにも発動する．
+  締めて」「今日の判断をまとめて」などで発動．
   セッション中に user が下した判断を理由・前提つきで抽出し，user のレビューを経て
   experience/（$EXPERIENCE_DIR）へ昇格させる．repo をまたぐ理解は knowledge（$KNOWLEDGE_DIR）に
   書く．project の HANDOVER.md 更新も担う．
