@@ -9,7 +9,6 @@ hcとherdr-appの機械的な操作（`scripts/herdr-team.sh`）．
 | 領域 | 正本 |
 |---|---|
 | 何を委譲するか，どう分けるか，完了の判断 | design（人間）と orchestrator の判断 |
-| packet / issue / PR / label / closeout | intent-cli を使う domain なら `intent-cli guide ...` |
 | hc・Herdr app の一般操作 | `hc --skill`・`herdr-app --skill` |
 
 ## design のタブに並べる理由と幅

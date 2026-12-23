@@ -43,4 +43,4 @@ skill自体を試すときは，`HERDR_TEAM_CONFIG_DIR`と`HERDR_TEAM_WORKSPACES
 
 ## この skill が持たないもの
 
-何を委譲するか・どう判断するか・intent-cli のワークフロー（`references/boundaries.md`）．
+何を委譲するか・どう判断するか（`references/boundaries.md`）．
