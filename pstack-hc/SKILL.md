@@ -3,7 +3,7 @@ name: pstack-hc
 description: >-
   公式のpstack（pstack@cursor-plugins）を書き換えずに使い，subagentだけをherdr-core（hc）の端末のCodex・Claude Codeとして起動する読み替えの層．
   Herdr appの端末でpstackのskillを起動したセッションで，Agent toolがhook（pstack-hc-gate）に拒否され，このファイルを読むよう指示されたときに使う．userが`/pstack-hc`で呼ぶ必要はない．
-  ※pstackのplaybookと判断はpstackが持つ．hcの一般操作は`hc --skill`，単発の委譲はpeek-hc-agent，役割の席を並べるチームはherdr-agent-teamが担当する．
+  ※pstackのplaybookと判断はpstackが持つ．hcの一般操作は`hc --skill`，pstackを使わない単発の委譲はpeek-hc-agentが担当する．
 ---
 
 # pstack-hc
@@ -16,7 +16,24 @@ pstackの手順（Claude Code版の対応表`<pstack>/docs/harness/claude-code.m
 Herdr appの端末で`claude`を起動し，`/pstack:poteto-mode <依頼>`を打つ．
 gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記録をtranscriptに見つけると，そのセッションのAgentの呼び出しを拒否してこのファイルを指す．pstackを使わないセッションと，Herdr appの外のセッションでは何も変わらない．
 
-`/pstack-hc`を打つ必要はない．gateはAgentの呼び出しを止めてこのファイルを指すだけで，子を起動する手順（役の表，spawn.shへの渡し方，待ち方，片付け）はこのファイルとscripts/spawn.shが持つ．gateはこのファイルがあることを条件に動くので，このskillを消すとgateも働かなくなり，子は通常のAgent toolで起動する．
+`/pstack-hc`を打つ必要はない．親は，最初の子を起動する前に下の「進め方」を読む．gateはAgentの呼び出しを止めてこのファイルを指すだけで，子を起動する手順（役の表，spawn.shへの渡し方，待ち方，片付け）はこのファイルとscripts/spawn.shが持つ．gateはこのファイルがあることを条件に動くので，このskillを消すとgateも働かなくなり，子は通常のAgent toolで起動する．
+
+## 進め方
+
+役割ごとの席を常駐させない．親が1つで，子は仕事ごとに起動して，結果を取り込んだら閉じる．repoのAGENTS.mdに別の定めがあれば，そちらに従う．
+
+- **親**: `/pstack:poteto-mode`を起動したセッション．userの相手，仕事の切り方，子の起動，差分の確認，統合，試験，backlogのtaskを持つ．userの指示は親が直接受ける．
+- **相談用のセッション**: userが仕様の相談や調査を長く続けるときは，親の子ではない独立したセッションを同じタブの隣に置く．親には会話を中継せず，backlogのtaskを作って「TASK-Nを足した」と1行だけ伝える．使わないときは閉じてよい．
+- **仕事の切り方**: 親がpstackの手順で決める（featureのthroughput checkpoint，大きい仕事はmulti-phase-plan）．1つの子に渡すのは，それだけで検証できる1つの変更にする．コードが結びついた仕事（1つの機能，1つの移行）は1つの子に通して持たせ，分けて並べない．
+- **同時に動かす子**: pstackは数を決めていない．並べるのは，書くファイルが重ならない仕事だけにする．書く子は同時に3つまで（Codexの週の上限のため）．buildや実機・VMのように1つずつしか流せない資源を使う仕事は並べない．
+- **検証とレビュー**: 子の差分は親が自分で読む．そのうえで，変更の大きさで分ける（pstackのautopilot-fullの規則）．
+  - 新しい挙動・設計の変更・大きい差分: 書いた子と別の系統で，試験の再実行，実物での確認，差分の監査を1回ずつ．設計に異論が残るときだけinterrogate（3席）
+  - rebase・衝突の解消・小さい修正: 検証の子を1つ
+  - 文言だけの変更: なし
+- **統合を止める条件**: そのheadで失敗する実行があるか，userが踏むbugがあるときだけ止める．base に元からある問題と，ほかの気づきは，taskに積んで先へ進む．指示書に書いた合格条件に，検査やレビューの回を後から足さない（worker.md）．
+- **試験**: 単位ごとには，触った範囲の試験とその単位の新しい試験を流す．repo全体の試験や時間のかかる検査は，repoのAGENTS.mdが決めるまとまりで流す．まとまりで失敗したら，単位の順に二分探索して原因の単位を特定する．
+- **親の文脈**: 長い出力や記録の読み取りは子に渡し，要約だけを受け取る．文脈が膨らんだら，pause-safelyで引き継ぎを書き，新しいセッションでsession-pickupから続ける．
+- **userへの報告**: まとまりの試験の後，承認が必要なとき，行き詰まったときに，ketchupの形で報告する．
 
 ## Agentの呼び出しを置き換える
 
@@ -41,9 +58,9 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
    - `blocked`: 承認か質問で止まっている．`hc read <t>`で読み，何を求めているかをuserに伝える．答えるのはuserである（peekから）
    - 空: 起動直後の確認の画面で止まっている．画面を読み，userに伝える
 6. commitさせるかは指示書で決める．userがcommitを許可した範囲なら，指示書に「branch`pstack/<name>/work`にcommitしてよい」と書き，子にcommitさせてSHAを報告させる．許可が無ければ，子は変更を残して止まり，親が`git -C <worktree> diff`で確かめてから扱う．検証役には，確かめたcommitのSHAを渡す．
-7. repoに`backlog/`があれば，親が仕事ごとにtaskを持つ（`~/.claude/skills/herdr-agent-team/references/backlog.md`．labelの`unit:<unit>`は`--name`と同じにする）．子にはbacklogを触らせない．
+7. repoに`backlog/`があれば，親が仕事ごとにtaskを持つ（`references/backlog.md`．labelの`unit:<unit>`は`--name`と同じにする）．子にはbacklogを触らせない．
 8. 同じ子に続きを頼むときは`hc send <t> -- "<指示>"`で送り，4から繰り返す．新しい仕事は，pstackの規則どおり新しい子に渡す．
-9. 片付ける．子のworktreeに判断ログがあれば，消す前に親の判断ログへ移す（`backlog.md`）．結果を取り込んだ子（`idle`・`done`）は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．
+9. 片付ける．子のworktreeに判断ログがあれば，消す前に親の判断ログへ移す（`references/backlog.md`）．結果を取り込んだ子（`idle`・`done`）は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．
 
 ## 役の表
 

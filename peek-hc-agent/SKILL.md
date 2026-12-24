@@ -7,7 +7,7 @@ description: >-
   結果は hc wait と hc read で受け取る．
   user が Codex（または別の Claude Code）に調査・診断・review・実装を任せるとき，「bg で」などバックグラウンドでの処理を頼むとき，
   peek で見られる形での実行を頼むときに使う．
-  ※役割ごとの席を並べるチームは herdr-agent-team が担当する．hc の一般操作は `hc --skill` が担当する．
+  ※pstack の skill を起動したセッションの子は pstack-hc が担当する．hc の一般操作は `hc --skill` が担当する．
 ---
 
 # peek-hc-agent

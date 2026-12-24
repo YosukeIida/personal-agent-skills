@@ -5,7 +5,7 @@ description: >-
   worktree を ~/herdr/workspaces/<repo>/<branch> に作り，Herdr app にその worktree の space を作って agent をそこで動かし，
   結果を hc send で受け取る．user は space を切り替えて，Herdr の files で見るファイルツリーを切り替える．
   「worktree で作業して」「別の branch で進めて」「worktree を切って」などで使う．
-  ※役割ごとの席を並べるチーム（herdr-agent-team）と pstack-hc は，席を worktree で起動し直す手順を自分で持つので，この skill を使わない．
+  ※pstack-hc は，子を worktree で起動する手順を自分で持つので，この skill を使わない．
   hc の一般操作は `hc --skill`，Herdr app の操作は `herdr-app --skill` が担当する．
 ---
 
@@ -16,7 +16,7 @@ Herdr の files は，フォーカスしている pane の cwd を開く．自�
 ## 前提
 
 - `HC_TERMINAL_ID` が無い（hc の端末の外の）セッションでは使わない．
-- herdr-agent-team・pstack-hc のチームでは使わない．チームは main の checkout から管理し，worktree を直接見ないので，space を分けると管理しにくくなる．
+- pstack-hc の親と子では使わない．親は main の checkout から管理し，worktree を直接見ないので，space を分けると管理しにくくなる．
 - Agent tool の `isolation: "worktree"` が作る一時的な worktree は対象外．
 - 起動する agent は Claude Code を既定にする．Codex は user が頼んだときだけ使い，アカウントは peek-hc-agent の規則に従う．
 
@@ -28,7 +28,7 @@ Herdr の files は，フォーカスしている pane の cwd を開く．自�
    wt=~/herdr/workspaces/$name/$(printf %s "<branch>" | tr / -)
    git -C "$repo" worktree add -b "<branch>" "$wt" "<base>"
    ```
-   `.envrc` があれば，repo の本体の `.envrc` と中身が同じときだけ `direnv allow "$wt"` する．違えば許可せず，user に伝える（herdr-agent-team の `worktree add` と同じ判定）．
+   `.envrc` があれば，repo の本体の `.envrc` と中身が同じときだけ `direnv allow "$wt"` する．違えば許可せず，user に伝える．
    ```sh
    [ -f "$wt/.envrc" ] && cmp -s "$wt/.envrc" "$repo/.envrc" && direnv allow "$wt"
    ```

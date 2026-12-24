@@ -16,18 +16,6 @@ done
 [ "$(git ls-files | grep / | cut -d/ -f1 | sort -u)" = "$skills" ] \
   || ng '直下にSKILL.mdの無いディレクトリがある．直下のディレクトリはすべてskillとして~/.claude/skillsに張られる'
 
-flags=$(jq -er '.kinds | to_entries[] | .key as $k | .value | to_entries[]
-  | select(.key | test("^(new_session|trust|source)$|_env$") | not)
-  | .value[] | select(startswith("-")) | "\($k) \(.)"' herdr-agent-team/config/kind-flags.json) || {
-  ng 'kind-flags.json: CLIフラグを読めない'
-  exit "$fail"
-}
-while read -r kind flag; do
-  command -v "$kind" >/dev/null || { ng "kind-flags.json: ${kind}がPATHに無く，${flag}を確かめられない"; continue; }
-  "$kind" --help 2>&1 | grep -qE -- "(^|[[:space:],])$flag([[:space:],=]|$)" \
-    || ng "kind-flags.json: ${kind} --helpに${flag}が無い"
-done < <(sort -u <<<"$flags")
-
 t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/notes"
 cp math-study-note/references/html-template.html "$t/notes/20260101_t_study_note.html"
