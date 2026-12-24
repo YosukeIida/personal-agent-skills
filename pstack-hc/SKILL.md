@@ -51,8 +51,11 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 3. 子を並べるときは，2を続けて実行する．
 4. 待つ．Bashの`run_in_background`で次を起動し，完了の通知を受ける．ポーリングはしない．
    ```sh
-   while r=$(hc wait --children all --timeout 600 --json); [ "$(jq -r .reason <<<"$r")" = timeout ]; do :; done; echo "$r"
+   while r=$(hc wait --children any --timeout 600 --json); [ "$(jq -r .reason <<<"$r")" = timeout ]; do :; done; echo "$r"
+   hc ls --json | jq -r --arg me "$HC_TERMINAL_ID" '.terminals[] | select(.parent==$me) | "\(.address) \(.name) \(.status)"'
+   [ -d backlog ] && backlog task list -s "To Do" --ready --sort priority --max-count 8 --plain
    ```
+   子が1つ止まるたびに返る（`--children all`は全部の子が止まるまで返らず，先に空いた枠に気付けない）．出力は，止まった子，いまの子の一覧，依存が済んだ`To Do`のtaskである．5で止まった子を扱い，枠が空いていれば次のtaskを2で出してから，動いている子が残る限りこのコマンドを起動し直す．
 5. 子ごとに`hc get <t> --json`の`.status.state`で分ける．
    - `done`・`idle`: `hc read <t> --lines 400`で最後の返答を読む．報告をうのみにせず，pstackの手順どおり差分と検証を自分で確かめる
    - `blocked`: 承認か質問で止まっている．`hc read <t>`で読み，何を求めているかをuserに伝える．答えるのはuserである（peekから）
