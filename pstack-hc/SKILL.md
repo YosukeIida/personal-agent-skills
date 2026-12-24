@@ -45,7 +45,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
    - 書く子は`--write --worktree <rev>`．`~/herdr/workspaces/<repo>/<name>`にbranch`pstack/<name>/work`で作る．Cursorの`environment: "cloud"`（Claude Code版の`isolation: "worktree"`）もこれにする
    - 読むだけの子は`--cwd <dir>`（省くとrepoの本体）．書く子の差分を見るときは，そのworktreeのパスを渡す
    ```sh
-   bash $S --name fix-search --kind codex --model gpt-6.2-sol --effort medium --write --worktree HEAD --poteto --brief "$f"
+   bash $S --name fix-search --kind codex --model gpt-6.3-astra --effort medium --write --worktree HEAD --poteto --brief "$f"
    ```
    出力のJSONの`terminal`が子の端末，`cwd`が作業場所である．`blocked:`が出たら，その画面をuserに伝える．
 3. 子を並べるときは，2を続けて実行する．
@@ -69,14 +69,14 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 
 | 仕事（pstackの役） | kind | model・effort | 書くか |
 |---|---|---|---|
-| 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | 原因が分かり直す箇所が限られる: `gpt-6.2-sol` medium．横断的・原因が込み入る: `gpt-6.2-astra` medium．xhighは，mediumで2回失敗したときか，userが指定したときだけ | 書く |
-| 調査（readonly, Explore） | codex | 要因が分かり範囲が限られる: `gpt-6.2-sol` medium．要因が絡みそう・横断的: `gpt-6.2-astra` medium | 読む |
-| 検証（verification．テスト・buildを走らせる） | codex | `gpt-6.2-sol` medium | `--write --worktree <検証するSHA>`．指示書に「ソースは変えない」と書く |
-| レビュー・判断と文章（judgment and prose, interrogate reviewers） | claude | `opus`．effortはAgent呼び出しの値，無ければhigh | 読む |
-| パネル（arena runners, architect, interrogate） | 席ごとにclaudeとcodexを交互 | `opus` high と `gpt-6.2-astra` medium | 役による |
+| 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | `gpt-6.3-astra` medium．xhighは，mediumで2回失敗したときか，userが指定したときだけ | 書く |
+| 調査（readonly, Explore） | codex | `gpt-6.3-astra` medium | 読む |
+| 検証（verification．テスト・buildを走らせる） | codex | `gpt-6.3-astra` medium | `--write --worktree <検証するSHA>`．指示書に「ソースは変えない」と書く |
+| レビュー・判断と文章（judgment and prose, interrogate reviewers） | claude | `opus` medium | 読む |
+| パネル（arena runners, architect, interrogate） | 席ごとにclaudeとcodexを交互 | `opus` medium と `gpt-6.3-astra` medium | 役による |
 
 - 書いた子と別の系統にレビューさせる．Codexが書いたらClaude，Claudeが書いたらCodexにする
-- modelは作業の名前ではなく中身で選ぶ．Codexのeffortは原則mediumにし，xhighは本当に重い作業だけにする（userの指定，2026-12-12）
+- modelとeffortは，Agent呼び出しの値ではなくこの表の値を使う．Codexは作業の重さによらず`gpt-6.3-astra` medium，Claudeは`opus` mediumにする（userの指定，2026-12-25）
 - Codexのアカウントはpersonal．userが指定したときだけ`--account labteam`
 
 ## 知らないと踏むこと
