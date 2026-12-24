@@ -13,7 +13,8 @@ pstackの手順（Claude Code版の対応表`<pstack>/docs/harness/claude-code.m
 
 ## 起動
 
-Herdr appの端末で`claude`を起動し，`/pstack:poteto-mode <依頼>`を打つ．
+Herdr appの端末で`claude --autocompact 800k`を起動し，`/pstack:poteto-mode <依頼>`を打つ．
+`--autocompact`はその起動だけに効く．親の中で`/autocompact 800k`を打つと，そのmodelの既定値として保存され，子やほかのセッションにも効くので使わない（userの指定，2026-12-25．親だけ800kにし，子は既定値のままにする）．
 gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記録をtranscriptに見つけると，そのセッションのAgentの呼び出しを拒否してこのファイルを指す．pstackを使わないセッションと，Herdr appの外のセッションでは何も変わらない．
 
 `/pstack-hc`を打つ必要はない．親は，最初の子を起動する前に下の「進め方」を読む．gateはAgentの呼び出しを止めてこのファイルを指すだけで，子を起動する手順（役の表，spawn.shへの渡し方，待ち方，片付け）はこのファイルとscripts/spawn.shが持つ．gateはこのファイルがあることを条件に動くので，このskillを消すとgateも働かなくなり，子は通常のAgent toolで起動する．
