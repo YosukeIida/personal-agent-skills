@@ -3,6 +3,7 @@ name: pstack-hc
 description: >-
   公式のpstack（pstack@cursor-plugins）を書き換えずに使い，subagentだけをherdr-core（hc）の端末のCodex・Claude Codeとして起動する読み替えの層．
   Herdr appの端末でpstackのskillを起動したセッションで，Agent toolがhook（pstack-hc-gate）に拒否され，このファイルを読むよう指示されたときに使う．userが`/pstack-hc`で呼ぶ必要はない．
+  pstackで動かしている親と子の分担や進み方に問題が無いかをuserに聞かれたとき，その仕組みを直すときにも使う．
   ※pstackのplaybookと判断はpstackが持つ．hcの一般操作は`hc --skill`，pstackを使わない単発の委譲はpeek-hc-agentが担当する．
 ---
 
@@ -24,13 +25,16 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 役割ごとの席を常駐させない．親が1つで，子は仕事ごとに起動して，結果を取り込んだら閉じる．repoのAGENTS.mdに別の定めがあれば，そちらに従う．
 
 - **親**: `/pstack:poteto-mode`を起動したセッション．userの相手，仕事の切り方，子の起動，差分の確認，統合，試験，backlogのtaskを持つ．userの指示は親が直接受ける．
-- **相談用のセッション**: userが仕様の相談や調査を長く続けるときは，親の子ではない独立したセッションを同じタブの隣に置く．親には会話を中継せず，backlogのtaskを作って「TASK-Nを足した」と1行だけ伝える．使わないときは閉じてよい．
+- **相談用のセッション（design）**: userが仕様の相談や調査を長く続けるときは，親の子ではない独立したセッションを同じタブの隣に置く．親には会話を中継せず，backlogのtaskを作って「TASK-Nを足した」と1行だけ伝える．使わないときは閉じてよい．
+  - 進め方の構造の問題もdesignが受け持つ．userに分担や進み方を聞かれたら，`references/improve-structure.md`に従って，今の動きから問題を見つけ，このskillに仕組みとして直しを入れる．親は自分でこのskillを直さず，気づいた問題をuserに伝える．
 - **仕事の切り方**: 親がpstackの手順で決める（featureのthroughput checkpoint，大きい仕事はmulti-phase-plan）．1つの子に渡すのは，それだけで検証できる1つの変更にする．コードが結びついた仕事（1つの機能，1つの移行）は1つの子に通して持たせ，分けて並べない．
 - **同時に動かす子**: pstackは数を決めていない．並べるのは，書くファイルが重ならない仕事だけにする．書く子は同時に3つまで（Codexの週の上限のため）．buildや実機・VMのように1つずつしか流せない資源を使う仕事は並べない．
 - **検証とレビュー**: 子の差分は親が自分で読む．そのうえで，変更の大きさで分ける（pstackのautopilot-fullの規則）．
   - 新しい挙動・設計の変更・大きい差分: 書いた子と別の系統で，試験の再実行，実物での確認，差分の監査を1回ずつ．設計に異論が残るときだけinterrogate（3席）
   - rebase・衝突の解消・小さい修正: 検証の子を1つ
   - 文言だけの変更: なし
+- **失敗と指摘の扱い**: 試験の失敗の原因調査と，失敗・レビュー指摘の修正は，書いた子に戻す（その子を閉じていれば，指示書と報告を渡して新しい子に出す）．親は自分で調べて直さない．親が直してよいのは，文言か，原因が分かっている1〜2行の修正だけにする．親が製品のコードを直したときは，その差分を別の子が統合の前に確認する．
+- **試験の実行**: 単位の試験・build・VMの操作は検証の子が流し，合否と失敗の要点だけを返す．親は結果を読んで判定する．待つ間に親が別の調査を始めない．止まった子の扱いと，次のtaskを出すことを先にする．
 - **統合を止める条件**: そのheadで失敗する実行があるか，userが踏むbugがあるときだけ止める．base に元からある問題と，ほかの気づきは，taskに積んで先へ進む．指示書に書いた合格条件に，検査やレビューの回を後から足さない（worker.md）．
 - **試験**: 単位ごとには，触った範囲の試験とその単位の新しい試験を流す．repo全体の試験や時間のかかる検査は，repoのAGENTS.mdが決めるまとまりで流す．まとまりで失敗したら，単位の順に二分探索して原因の単位を特定する．
 - **親の文脈**: 長い出力や記録の読み取りは子に渡し，要約だけを受け取る．文脈が膨らんだら，pause-safelyで引き継ぎを書き，新しいセッションでsession-pickupから続ける．
@@ -72,7 +76,8 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 |---|---|---|---|
 | 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | `gpt-6.3-astra` medium．xhighは，mediumで2回失敗したときか，userが指定したときだけ | 書く |
 | 調査（readonly, Explore） | codex | `gpt-6.3-astra` medium | 読む |
-| 検証（verification．テスト・buildを走らせる） | codex | `gpt-6.3-astra` medium | `--write --worktree <検証するSHA>`．指示書に「ソースは変えない」と書く |
+| 検証（verification．Codexのsandboxで流せるテスト・build） | codex | `gpt-6.3-astra` medium | `--write --worktree <検証するSHA>`．指示書に「ソースは変えない」と書く |
+| 検証（Codexのsandboxで流せないもの．SwiftのbuildとSwiftの試験，localhostのサーバを使う試験，VM・実機の操作） | claude | `opus` medium | `--cwd <書いた子のworktree>`（buildの成果物を使い回す．書いた子が止まってから出す）．指示書に「ソースは変えない」と書く |
 | レビュー・判断と文章（judgment and prose, interrogate reviewers） | claude | `opus` medium | 読む |
 | パネル（arena runners, architect, interrogate） | 席ごとにclaudeとcodexを交互 | `opus` medium と `gpt-6.3-astra` medium | 役による |
 
