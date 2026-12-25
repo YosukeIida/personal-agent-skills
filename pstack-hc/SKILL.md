@@ -1,7 +1,7 @@
 ---
 name: pstack-hc
 description: >-
-  公式のpstack（pstack@cursor-plugins）を書き換えずに使い，subagentだけをherdr-core（hc）の端末のCodex・Claude Codeとして起動する読み替えの層．
+  公式のpstack（pstack@cursor-plugins）を書き換えずに使い，subagentだけをherdr-core（hc）の端末のCodex・Claude Code・opencodeとして起動する読み替えの層．
   Herdr appの端末でpstackのskillを起動したセッションで，Agent toolがhook（pstack-hc-gate）に拒否され，このファイルを読むよう指示されたときに使う．userが`/pstack-hc`で呼ぶ必要はない．
   pstackで動かしている親と子の分担や進み方に問題が無いかをuserに聞かれたとき，その仕組みを直すときにも使う．
   ※pstackのplaybookと判断はpstackが持つ．hcの一般操作は`hc --skill`，pstackを使わない単発の委譲はpeek-hc-agentが担当する．
@@ -28,6 +28,12 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 - **相談用のセッション（design）**: userが仕様の相談や調査を長く続けるときは，親の子ではない独立したセッションを同じタブの隣に置く．親には会話を中継せず，backlogのtaskを作って「TASK-Nを足した」と1行だけ伝える．使わないときは閉じてよい．
   - 進め方の構造の問題もdesignが受け持つ．userに分担や進み方を聞かれたら，`references/improve-structure.md`に従って，今の動きから問題を見つけ，このskillに仕組みとして直しを入れる．親は自分でこのskillを直さず，気づいた問題をuserに伝える．
 - **仕事の切り方**: 親がpstackの手順で決める（featureのthroughput checkpoint，大きい仕事はmulti-phase-plan）．1つの子に渡すのは，それだけで検証できる1つの変更にする．コードが結びついた仕事（1つの機能，1つの移行）は1つの子に通して持たせ，分けて並べない．
+- **modelの振り分け**: 難易度ではなく，何をどう直すかが決まっているかで分ける．
+  - 次をすべて満たす実装は，DeepSeek（opencode）に渡す: 原因と直す場所が`file:line`で分かっている．仕様の判断が残っていない．直す前に失敗する試験があるか，書ける．製品コードの変更が3ファイル，100行程度まで．
+  - 次のどれかに当たるものは，Codexに渡す: 原因が不明か，設計の判断が要る．データの削除，同期の規約，鍵や暗号，保存データの移行に触れる．並行処理やタイミング，複数の機能の相互作用が関わる．
+  - 難しい仕事を分けるときは，Codexが原因・方針・失敗する試験・中心となる変更まで作り，決まった残りだけをDeepSeekに渡す．層ごとに分けて並行で書かせない．分ける手間が実装より大きければ，Codexが最後まで持つ．
+  - DeepSeekへの指示書には，原因と場所，直しの案，失敗する試験，変えない範囲を書く．repoの概要だけを渡さない．
+  - DeepSeekに直しを頼むのは1回までにし，通らなければCodexの新しい子に替える．差分は親が必ず読み，頼んでいない変更が多ければ戻す．
 - **同時に動かす子**: pstackは数を決めていない．並べるのは，書くファイルが重ならない仕事だけにする．書く子は同時に3つまで．buildや実機・VMのように1つずつしか流せない資源を使う仕事は並べない．
   - 使用量の枠を残すために，仕事を遅らせない．着手できるtaskがあり，書く子の枠が空いていれば，buildや長い試験を待つ間も次を出す．出さないのは，同じファイルを触る，依存がある，userの判断待ちのときだけにする．
   - 節約は，仕事を止めずに無駄を減らして行う．大きい仕事は検証できる単位に分け，同じ版で全試験を繰り返さず，長いログを読ませない．
@@ -78,14 +84,16 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 | 仕事（pstackの役） | kind | model・effort | 書くか |
 |---|---|---|---|
 | 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | `gpt-6.3-astra` medium．xhighは，mediumで2回失敗したときか，userが指定したときだけ | 書く |
-| 調査（readonly, Explore） | codex | `gpt-6.3-astra` medium | 読む |
+| 直し方が決まった実装（「modelの振り分け」の条件をすべて満たすもの） | opencode | `opencode-go/deepseek-v4.1-flash` max | 書く |
+| 調査（readonly, Explore．答えが`file:line`で確かめられるもの） | opencode | `opencode-go/deepseek-v4.1-flash` max | 読む．答えに`file:line`を付けさせ，判断に使う箇所は親が開いて確かめる |
+| 調査（原因が込み入る，設計の判断につながる） | codex | `gpt-6.3-astra` medium | 読む |
 | 検証（verification．Codexのsandboxで流せるテスト・build） | codex | `gpt-6.3-astra` medium | `--write --worktree <検証するSHA>`．指示書に「ソースは変えない」と書く |
 | 検証（Codexのsandboxで流せないもの．SwiftのbuildとSwiftの試験，localhostのサーバを使う試験，VM・実機の操作） | claude | `opus` medium | `--cwd <書いた子のworktree>`（buildの成果物を使い回す．書いた子が止まってから出す）．指示書に「ソースは変えない」と書く |
 | レビュー・判断と文章（judgment and prose, interrogate reviewers） | claude | `opus` medium | 読む |
 | パネル（arena runners, architect, interrogate） | 席ごとにclaudeとcodexを交互 | `opus` medium と `gpt-6.3-astra` medium | 役による |
 
-- 書いた子と別の系統にレビューさせる．Codexが書いたらClaude，Claudeが書いたらCodexにする
-- modelとeffortは，Agent呼び出しの値ではなくこの表の値を使う．Codexは作業の重さによらず`gpt-6.3-astra` medium，Claudeは`opus` mediumにする（userの指定，2026-12-25）
+- 書いた子と別の系統にレビューさせる．CodexかDeepSeekが書いたらClaude，Claudeが書いたらCodexにする
+- modelとeffortは，Agent呼び出しの値ではなくこの表の値を使う．Codexは`gpt-6.3-astra` medium，Claudeは`opus` medium，opencodeは`opencode-go/deepseek-v4.1-flash` maxにする（userの指定，2026-12-25）．`gpt-6.2-sol`は，Codexの枠で送れる件数がastraとほぼ同じなので使わない
 - Codexのアカウントはpersonal．userが指定したときだけ`--account labteam`
 
 ## 知らないと踏むこと
@@ -93,6 +101,8 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 - Codexのsandboxは，worktreeのgit管理領域（`.git/worktrees/<name>`）への書き込みを止めるので，そのままではcommitできない．spawn.shは，書く子に`--add-dir`で`.git/worktrees/<name>`・`.git/objects`・`.git/refs/heads/pstack/<name>`・`.git/logs/refs/heads/pstack/<name>`だけを足す．gitはrefの隣に`.lock`を作るので，ref 1つではなくディレクトリを足す必要がある．branchを子ごとのディレクトリ（`pstack/<name>/work`）に置くのは，ほかの子のbranchを書けないようにするためである．`.git/hooks`・`.git/config`・`logs/HEAD`・ほかの子や`master`のrefには書けないまま残る（codex-cli 0.175.0，2026-12-12に確認）
 - read-onlyのCodexは，ファイルを書くコマンド（テスト・build・`compileall`のキャッシュ）を実行できない（`Operation not permitted`，2026-12-12に確認）．検証役を読む子にしない
 - Codexの子はsandboxからhcのsocketに届かない．子に`hc send`で報告させず，親が`hc wait`・`hc read`で受け取る
+- opencodeの子は`opencode run`で1回だけ動き，返答を出すと端末が終了する．`working`や`done`を報告しないので，`hc wait`は終了（`exit`）で返る．続きは`hc send`で頼めず，新しい子に出す．起動した後に，`sqlite3 -readonly ~/.local/share/opencode/opencode.db "select model from session_v2 where directory='<cwd>' order by rowid desc limit 1"`で，`opencode-go`と`max`になっているかを確かめる
+- opencodeの権限の設定は，shellの命令による作業場所の外の読み取りを止めない（`ls ~/.ssh`が通った．opencode 2.5.1，2026-12-25に確認）．spawn.shは`sandbox-exec`で包み，鍵と認証情報の場所の読み取りと，作業場所の外のhome・repoの本体への書き込みを止める．ほかのファイルは読めて，内容はmodelの提供元に送られるので，公開できないrepoでは使う前にuserに確認する
 - 信頼の確認に答えるのは，`~/herdr/workspaces`の下でrepoに登録されたworktreeだけである．repoの本体などで出た確認は，spawn.shが`blocked:`を出して残すので，userが答える．Claude Code 2.1.341の確認の画面は状態を`blocked`と報告し，hcの知らせ（`is blocked (permission)`）が届くが，spawn.shが答えた後なら作業は進んでいる．`hc get`で今の状態を見てから動く
 - pstackのskillを一度起動したセッションでは，pstackと無関係なAgentの呼び出し（Exploreなど）も拒否される．これも役の表に従ってspawn.shで起動する．web-fetchのようにネットワークが必要な呼び出しは，Codexの子がネットワークに届くかを確かめていない
 - 子のClaude Codeも，pstackのskillを起動すればgateに拒否される．spawn.shの`--poteto`は，skillを起動せずSKILL.mdを読ませる．子が別のagentを起こさないことは，指示書の末尾で縛っている

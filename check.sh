@@ -33,6 +33,10 @@ w="$(cd "$t/pstack-repo" && HERDR_TEAM_WORKSPACES="$t/ws" bash "$OLDPWD/pstack-h
 for x in "--cwd $t/ws/pstack-repo/w1" 'CODEX_HOME=' '-s workspace-write' '-a never' '-m gpt-6.2-sol' 'model_reasoning_effort' '.git/worktrees/w1' '.git/refs/heads/pstack/w1 ' '.git/logs/refs/heads/pstack/w1 '; do
   grep -qF -- "$x" <<<"$w" || ng "pstack-hc: codexの書く子のコマンドに${x}が無い"
 done
+o="$(cd "$t/pstack-repo" && HERDR_TEAM_WORKSPACES="$t/ws" bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name o1 --kind opencode --model opencode-go/m --effort max --write --worktree HEAD --brief "$t/brief.md")"
+for x in "--cwd $t/ws/pstack-repo/o1" 'opencode run --standalone' '-m opencode-go/m#max' 'git\ push' 'external_directory' 'sandbox-exec' '/.ssh' 'edit\":\"allow'; do
+  grep -qF -- "$x" <<<"${o//\\#/#}" || ng "pstack-hc: opencodeの書く子のコマンドに${x}が無い"
+done
 r="$(cd "$t/pstack-repo" && bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name r1 --kind claude --model opus --effort high --brief "$t/brief.md")"
 for x in '--permission-mode auto' '--model opus' '--effort high'; do
   grep -qF -- "$x" <<<"$r" || ng "pstack-hc: claudeの子のコマンドに${x}が無い"

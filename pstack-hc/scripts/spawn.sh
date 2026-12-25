@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-usage: spawn.sh --name <name> --kind claude|codex --brief <file>
+usage: spawn.sh --name <name> --kind claude|codex|opencode --brief <file>
                 [--model <m>] [--effort <e>] [--account <a>] [--write]
                 [--worktree <rev> | --cwd <dir>] [--poteto] [--dry-run]
 EOF
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$name" ] && [ -f "$brief" ] || usage
-case "$kind" in claude|codex) ;; *) usage ;; esac
+case "$kind" in claude|codex) ;; opencode) [ -n "$model" ] && [ "$poteto" = 0 ] || usage ;; *) usage ;; esac
 
 workspaces="${HERDR_TEAM_WORKSPACES:-$HOME/herdr/workspaces}"
 repo="$(git rev-parse --show-toplevel)"
@@ -68,6 +68,33 @@ if [ "$kind" = codex ]; then
     cmd+=(--add-dir "$gitdir" --add-dir "$common/objects" --add-dir "$common/refs/heads/pstack/$name" --add-dir "$common/logs/refs/heads/pstack/$name")
   fi
   trust='Trust this folder?'; keys=(enter)
+elif [ "$kind" = opencode ]; then
+  model="$model${effort:+#$effort}"
+  edit=deny; [ "$write" = 1 ] && edit=allow
+  cfg="$(jq -nc --arg m "$model" --arg edit "$edit" '{model:$m,share:"disabled",permission:{"*":"allow",edit:$edit,task:"deny",webfetch:"deny",websearch:"deny",question:"deny",
+    external_directory:{"*":"deny","/nix/store/**":"allow"},
+    bash:({"*":"allow"}+(["rm -rf *","rm -r *","git push*","git merge*","git reset --hard*","git worktree*","gh *","hc *","sudo *","ssh *","curl *","backlog *","lume *","security *","claude *","codex *"]|map({(.):"deny"})|add))}}')"
+  common="$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)"
+  writable=("$HOME/.local/share/opencode" "$HOME/.local/state/opencode" "$HOME/.cache" "$HOME/.config/opencode" "$HOME/.cargo" "$HOME/.local/share/direnv")
+  if [ "$write" = 1 ]; then
+    writable+=("$cwd" "$common/objects")
+    [ -z "$branch" ] || writable+=("$common/worktrees/$name" "$common/refs/heads/pstack/$name" "$common/logs/refs/heads/pstack/$name")
+  fi
+  real() { (cd "$1" 2>/dev/null && pwd -P) || printf '%s\n' "$1"; }
+  profile='(version 1)(allow default)(deny file-write* (subpath (param "HOME")) (subpath (param "REPO")) (subpath (param "CWD")))'
+  i=0; params=(-D "HOME=$HOME" -D "REPO=$(real "$repo")" -D "CWD=$(real "$cwd")")
+  for d in "${writable[@]}"; do
+    params+=(-D "W$i=$(real "$d")"); profile+="(allow file-write* (subpath (param \"W$i\")))"; i=$((i+1))
+  done
+  for d in .ssh .aws .gnupg .claude .codex .codex-personal .codex-labteam .config/gh .config/gws .config/herdr-core .netrc Library/Keychains; do
+    params+=(-D "S$i=$HOME/$d"); profile+="(deny file-read* (subpath (param \"S$i\")))"; i=$((i+1))
+  done
+  cmd=(env "OPENCODE_CONFIG_CONTENT=$cfg" sandbox-exec "${params[@]}" -p "$profile" opencode run --standalone --title "$name" -m "$model")
+  if [ -f "$cwd/.envrc" ]; then
+    [ "$dry" = 1 ] || ! cmp -s "$repo/.envrc" "$cwd/.envrc" || direnv allow "$cwd"
+    cmd=(direnv exec "$cwd" "${cmd[@]}")
+  fi
+  task+=$'\n- 作業場所の外のファイルを読み書きしない．命令が断られたら，別の書き方で通さず，断られた命令を最後の返答に書く'
 else
   cmd=(claude --permission-mode auto)
   [ -z "$model" ] || cmd+=(--model "$model")
@@ -84,7 +111,7 @@ fi
 
 addr="$(hc run --bg --json --name "$name" --cwd "$cwd" --label pstack-hc=1 -- "${cmd[@]}" | jq -r .address)"
 
-for _ in $(seq 1 60); do
+[ "$kind" = opencode ] || for _ in $(seq 1 60); do
   sleep 1
   case "$(hc get "$addr" --json | jq -r '.status.state // empty')" in working|idle|done) break ;; esac
   hc read "$addr" --lines 30 | grep -qF "$trust" || continue
