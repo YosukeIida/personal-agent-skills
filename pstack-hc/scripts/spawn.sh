@@ -89,14 +89,19 @@ elif [ "$kind" = opencode ]; then
   deny_write() { rule 'deny file-write*' "$1"; }
   for d in .cargo .rustup .gitconfig .gitconfig.local .config/git .config/direnv .config/opencode .config/nix .nix-profile .local/state/nix .local/share/direnv; do allow_read "$HOME/$d"; done
   rule 'deny file-read-data' "$HOME/.cargo/credentials.toml"
-  allow_read "$common"; allow_read "$root"
+  rule 'allow file-read-data' "$common"; rule 'allow file-read-data' "$root"
   for d in "$tmp" "$HOME/.local/share/opencode" "$HOME/.local/state/opencode"; do allow_write "$d"; done
   if [ "$write" = 1 ]; then
     allow_write "$root"; deny_write "$root/.git"
     allow_write "$common/objects"; allow_write "$common/refs/heads/pstack/$name"; allow_write "$common/logs/refs/heads/pstack/$name"
     allow_write "$common/worktrees/$name"
     for f in config.worktree commondir gitdir; do deny_write "$common/worktrees/$name/$f"; done
+    for d in "$root" "$common/worktrees/$name"; do
+      params+=(-D "P$n=$d"); profile+="(deny file-write-unlink (literal (param \"P$n\")))"; n=$((n+1))
+    done
   fi
+  for d in .ssh .aws .gnupg .claude .codex .config/gh .config/gws .netrc Library/Keychains; do rule 'deny file-read* file-write*' "$HOME/$d"; done
+  profile+='(deny appleevent-send)(deny lsopen)(deny job-creation)(deny mach-lookup (global-name "com.apple.SecurityServer") (global-name "com.apple.securityd.xpc") (global-name "com.apple.coreservices.launchservicesd") (global-name "com.apple.coreservices.appleevents"))'
   profile+='(deny network-outbound (remote unix-socket))(allow network-outbound (remote unix-socket (path-literal "/private/var/run/mDNSResponder")) (remote unix-socket (path-literal "/nix/var/nix/daemon-socket/socket")))'
   profile+='(deny process-exec (literal "/bin/launchctl") (literal "/usr/bin/osascript") (literal "/usr/bin/open") (literal "/usr/bin/security") (literal "/usr/bin/crontab") (literal "/usr/bin/at") (literal "/usr/bin/sudo"))'
   cmd=(opencode run --standalone --title "$name" -m "$model")
