@@ -34,7 +34,7 @@ for x in "--cwd $t/ws/pstack-repo/w1" 'CODEX_HOME=' '-s workspace-write' '-a nev
   grep -qF -- "$x" <<<"$w" || ng "pstack-hc: codexの書く子のコマンドに${x}が無い"
 done
 o="$(cd "$t/pstack-repo" && HERDR_TEAM_WORKSPACES="$t/ws" bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name o1 --kind opencode --model opencode-go/m --effort max --write --worktree HEAD --brief "$t/brief.md")"
-for x in "--cwd $t/ws/pstack-repo/o1" 'opencode run --standalone' '-m opencode-go/m#max' 'git\ push' 'external_directory' 'sandbox-exec' '/.ssh' 'edit\":\"allow'; do
+for x in "--cwd $t/ws/pstack-repo/o1" 'opencode run --standalone' '-m opencode-go/m#max' 'git\ push' 'external_directory' 'sandbox-exec' 'deny\ file-write' 'edit\":\"allow'; do
   grep -qF -- "$x" <<<"${o//\\#/#}" || ng "pstack-hc: opencodeの書く子のコマンドに${x}が無い"
 done
 r="$(cd "$t/pstack-repo" && bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name r1 --kind claude --model opus --effort high --brief "$t/brief.md")"

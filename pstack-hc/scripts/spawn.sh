@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$name" ] && [ -f "$brief" ] || usage
-case "$kind" in claude|codex) ;; opencode) [ -n "$model" ] && [ "$poteto" = 0 ] || usage ;; *) usage ;; esac
+case "$kind" in claude|codex) ;; opencode) [ -n "$model" ] && [ "$poteto" = 0 ] && { [ "$write" = 0 ] || [ -n "$rev" ]; } || usage ;; *) usage ;; esac
 
 workspaces="${HERDR_TEAM_WORKSPACES:-$HOME/herdr/workspaces}"
 repo="$(git rev-parse --show-toplevel)"
@@ -75,25 +75,36 @@ elif [ "$kind" = opencode ]; then
     external_directory:{"*":"deny","/nix/store/**":"allow"},
     bash:({"*":"allow"}+(["rm -rf *","rm -r *","git push*","git merge*","git reset --hard*","git worktree*","gh *","hc *","sudo *","ssh *","curl *","backlog *","lume *","security *","claude *","codex *"]|map({(.):"deny"})|add))}}')"
   common="$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)"
-  writable=("$HOME/.local/share/opencode" "$HOME/.local/state/opencode" "$HOME/.cache" "$HOME/.config/opencode" "$HOME/.cargo" "$HOME/.local/share/direnv")
-  if [ "$write" = 1 ]; then
-    writable+=("$cwd" "$common/objects")
-    [ -z "$branch" ] || writable+=("$common/worktrees/$name" "$common/refs/heads/pstack/$name" "$common/logs/refs/heads/pstack/$name")
-  fi
   real() { (cd "$1" 2>/dev/null && pwd -P) || printf '%s\n' "$1"; }
-  profile='(version 1)(allow default)(deny file-write* (subpath (param "HOME")) (subpath (param "REPO")) (subpath (param "CWD")))'
-  i=0; params=(-D "HOME=$HOME" -D "REPO=$(real "$repo")" -D "CWD=$(real "$cwd")")
-  for d in "${writable[@]}"; do
-    params+=(-D "W$i=$(real "$d")"); profile+="(allow file-write* (subpath (param \"W$i\")))"; i=$((i+1))
-  done
-  for d in .ssh .aws .gnupg .claude .codex .codex-personal .codex-labteam .config/gh .config/gws .config/herdr-core .netrc Library/Keychains; do
-    params+=(-D "S$i=$HOME/$d"); profile+="(deny file-read* (subpath (param \"S$i\")))"; i=$((i+1))
-  done
-  cmd=(env "OPENCODE_CONFIG_CONTENT=$cfg" sandbox-exec "${params[@]}" -p "$profile" opencode run --standalone --title "$name" -m "$model")
+  tmp="$(real "$(mktemp -d "${TMPDIR:-/tmp}/pstack-hc-$name.XXXXXX")")"
+  root="$(real "$cwd")"
+  n=0; params=(-D "HOME=$HOME"); profile='(version 1)(allow default)(deny file-write*)(allow file-write* (subpath "/dev"))'
+  profile+='(deny file-read-data (subpath (param "HOME")) (subpath "/Volumes") (regex #"^/private/tmp/claude-"))'
+  rule() { params+=(-D "P$n=$2"); profile+="($1 (subpath (param \"P$n\")))"; n=$((n+1)); }
+  allow_read() {
+    rule 'allow file-read-data' "$1"; rule 'allow file-read-data' "$(readlink -f "$1" || printf '%s' "$1")"
+    for l in "$1"/*; do [ ! -L "$l" ] || rule 'allow file-read-data' "$(readlink -f "$l")"; done
+  }
+  allow_write() { rule 'allow file-read-data file-write*' "$1"; }
+  deny_write() { rule 'deny file-write*' "$1"; }
+  for d in .cargo .rustup .gitconfig .gitconfig.local .config/git .config/direnv .config/opencode .config/nix .nix-profile .local/state/nix .local/share/direnv; do allow_read "$HOME/$d"; done
+  rule 'deny file-read-data' "$HOME/.cargo/credentials.toml"
+  allow_read "$common"; allow_read "$root"
+  for d in "$tmp" "$HOME/.local/share/opencode" "$HOME/.local/state/opencode"; do allow_write "$d"; done
+  if [ "$write" = 1 ]; then
+    allow_write "$root"; deny_write "$root/.git"
+    allow_write "$common/objects"; allow_write "$common/refs/heads/pstack/$name"; allow_write "$common/logs/refs/heads/pstack/$name"
+    allow_write "$common/worktrees/$name"
+    for f in config.worktree commondir gitdir; do deny_write "$common/worktrees/$name/$f"; done
+  fi
+  profile+='(deny network-outbound (remote unix-socket))(allow network-outbound (remote unix-socket (path-literal "/private/var/run/mDNSResponder")) (remote unix-socket (path-literal "/nix/var/nix/daemon-socket/socket")))'
+  profile+='(deny process-exec (literal "/bin/launchctl") (literal "/usr/bin/osascript") (literal "/usr/bin/open") (literal "/usr/bin/security") (literal "/usr/bin/crontab") (literal "/usr/bin/at") (literal "/usr/bin/sudo"))'
+  cmd=(opencode run --standalone --title "$name" -m "$model")
   if [ -f "$cwd/.envrc" ]; then
-    [ "$dry" = 1 ] || ! cmp -s "$repo/.envrc" "$cwd/.envrc" || direnv allow "$cwd"
+    [ "$dry" = 1 ] || ! cmp -s "$repo/.envrc" "$cwd/.envrc" || ! (cd "$repo" && direnv status | grep -qE 'Found RC allowed (0|true)') || direnv allow "$cwd"
     cmd=(direnv exec "$cwd" "${cmd[@]}")
   fi
+  cmd=(env "OPENCODE_CONFIG_CONTENT=$cfg" "TMPDIR=$tmp" "XDG_CACHE_HOME=$tmp/cache" sandbox-exec "${params[@]}" -p "$profile" "${cmd[@]}")
   task+=$'\n- 作業場所の外のファイルを読み書きしない．命令が断られたら，別の書き方で通さず，断られた命令を最後の返答に書く'
 else
   cmd=(claude --permission-mode auto)

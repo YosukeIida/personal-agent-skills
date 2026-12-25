@@ -102,7 +102,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 - read-onlyのCodexは，ファイルを書くコマンド（テスト・build・`compileall`のキャッシュ）を実行できない（`Operation not permitted`，2026-12-12に確認）．検証役を読む子にしない
 - Codexの子はsandboxからhcのsocketに届かない．子に`hc send`で報告させず，親が`hc wait`・`hc read`で受け取る
 - opencodeの子は`opencode run`で1回だけ動き，返答を出すと端末が終了する．`working`や`done`を報告しないので，`hc wait`は終了（`exit`）で返る．続きは`hc send`で頼めず，新しい子に出す．起動した後に，`sqlite3 -readonly ~/.local/share/opencode/opencode.db "select model from session_v2 where directory='<cwd>' order by rowid desc limit 1"`で，`opencode-go`と`max`になっているかを確かめる
-- opencodeの権限の設定は，shellの命令による作業場所の外の読み取りを止めない（`ls ~/.ssh`が通った．opencode 2.5.1，2026-12-25に確認）．spawn.shは`sandbox-exec`で包み，鍵と認証情報の場所の読み取りと，作業場所の外のhome・repoの本体への書き込みを止める．ほかのファイルは読めて，内容はmodelの提供元に送られるので，公開できないrepoでは使う前にuserに確認する
+- opencodeの権限の設定は，shellの命令による作業場所の外の読み取りを止めない（`ls ~/.ssh`が通った．opencode 2.5.1，2026-12-25に確認）．spawn.shは`sandbox-exec`で包み，書き込みは作業場所・そのbranch・一時ディレクトリ・opencodeの記録だけ，homeの読み取りは道具の設定・作業場所・repoの`.git`だけを許す．hcなどのsocketにも届かない．書く子は`--worktree`を必須にし，直しの子も新しいworktreeに，直すcommitを指定して出す．通信先は絞っていないので，読めるものは外に出うる．公開できないrepoでは使う前にuserに確認する
 - 信頼の確認に答えるのは，`~/herdr/workspaces`の下でrepoに登録されたworktreeだけである．repoの本体などで出た確認は，spawn.shが`blocked:`を出して残すので，userが答える．Claude Code 2.1.341の確認の画面は状態を`blocked`と報告し，hcの知らせ（`is blocked (permission)`）が届くが，spawn.shが答えた後なら作業は進んでいる．`hc get`で今の状態を見てから動く
 - pstackのskillを一度起動したセッションでは，pstackと無関係なAgentの呼び出し（Exploreなど）も拒否される．これも役の表に従ってspawn.shで起動する．web-fetchのようにネットワークが必要な呼び出しは，Codexの子がネットワークに届くかを確かめていない
 - 子のClaude Codeも，pstackのskillを起動すればgateに拒否される．spawn.shの`--poteto`は，skillを起動せずSKILL.mdを読ませる．子が別のagentを起こさないことは，指示書の末尾で縛っている
