@@ -35,7 +35,11 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
   - DeepSeekへの指示書には，原因と場所，直しの案，失敗する試験，変えない範囲を書く．repoの概要だけを渡さない．
   - DeepSeekに直しを頼むのは1回までにし，通らなければCodexの新しい子に替える．差分は親が必ず読み，頼んでいない変更が多ければ戻す．
 - **同時に動かす子**: pstackは数を決めていない．並べるのは，書くファイルが重ならない仕事だけにする．書く子は同時に3つまで．buildや実機・VMのように1つずつしか流せない資源を使う仕事は並べない．
-  - 使用量の枠を残すために，仕事を遅らせない．着手できるtaskがあり，書く子の枠が空いていれば，buildや長い試験を待つ間も次を出す．出さないのは，同じファイルを触る，依存がある，userの判断待ちのときだけにする．
+  - 使用量の枠を残すために，仕事を遅らせない．着手できるtaskがあり，書く子の枠が空いていれば，buildや長い試験を待つ間も次を出す．
+  - 親が止まるとき，書く子の枠が空いていて，まだ判断していない着手可能なtask（依存が済んだ`To Do`で，優先度がHighかMedium）があれば，hook（pstack-hc-idle）が一覧を出して止める．1件ずつ，子に出すか，`references/backlog.md`の「保留」に従って保留する．並列にできるかはpstackのthroughput checkpointの基準で親が決め，並列にできないものを無理に出さない．Lowは，userか親が選んだときだけ始める．
+  - hookが見るのは，子やbackgroundの処理の知らせ，`hc send`の知らせで始まった回だけである．userの発言で始まった回では止めない．
+  - userが中断を指示したとき（pause-safelyを含む）と，頼まれた仕事だけを進めるときは，`hc label $HC_TERMINAL_ID pstack-dispatch=off`でhookを止める．再開したら`hc label $HC_TERMINAL_ID pstack-dispatch=`で外す．
+  - 計算機の負荷を，出さない理由にしない．負荷の上限は「書く子は3つまで」が兼ねる．重い試験が重なるときは，子を減らさず，指示書で試験の並列数を絞る（`--jobs`など）．同時に動かすと結果が変わる検査（時間の計測など）があれば，それが動いている間だけlabel `hold:<語>`で待たせる．負荷が原因と疑う失敗は，その検査だけを流し直して確かめ，ほかの仕事は止めない．
   - 節約は，仕事を止めずに無駄を減らして行う．大きい仕事は検証できる単位に分け，同じ版で全試験を繰り返さず，長いログを読ませない．
   - 枠の上限が近づいたら，仕事を続けたまま，切り替え先をuserに一度だけ確認する．
 - **検証とレビュー**: 子の差分は親が自分で読む．そのうえで，変更の大きさで分ける（pstackのautopilot-fullの規則）．
@@ -67,9 +71,8 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
    ```sh
    while r=$(hc wait --children any --timeout 600 --json); [ "$(jq -r .reason <<<"$r")" = timeout ]; do :; done; echo "$r"
    hc ls --json | jq -r --arg me "$HC_TERMINAL_ID" '.terminals[] | select(.parent==$me) | "\(.address) \(.name) \(.status)"'
-   [ -d backlog ] && backlog task list -s "To Do" --ready --sort priority --max-count 8 --plain
    ```
-   子が1つ止まるたびに返る（`--children all`は全部の子が止まるまで返らず，先に空いた枠に気付けない）．出力は，止まった子，いまの子の一覧，依存が済んだ`To Do`のtaskである．5で止まった子を扱い，枠が空いていれば次のtaskを2で出してから，動いている子が残る限りこのコマンドを起動し直す．
+   子が1つ止まるたびに返る（`--children all`は全部の子が止まるまで返らず，先に空いた枠に気付けない）．出力は，止まった子と，いまの子の一覧である．5で止まった子を扱い，枠が空いていれば次のtaskを2で出してから，動いている子が残る限りこのコマンドを起動し直す．
 5. 子ごとに`hc get <t> --json`の`.status.state`で分ける．
    - `done`・`idle`: `hc read <t> --lines 400`で最後の返答を読む．報告をうのみにせず，pstackの手順どおり差分と検証を自分で確かめる
    - `blocked`: 承認か質問で止まっている．`hc read <t>`で読み，何を求めているかをuserに伝える．答えるのはuserである（peekから）

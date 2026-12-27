@@ -41,6 +41,7 @@ r="$(cd "$t/pstack-repo" && bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run 
 for x in '--permission-mode auto' '--model opus' '--effort high'; do
   grep -qF -- "$x" <<<"$r" || ng "pstack-hc: claudeの子のコマンドに${x}が無い"
 done
+grep -qF 'pstack-hc-write=1' <<<"$w" && ! grep -qF 'pstack-hc-write=1' <<<"$r" || ng 'pstack-hc: label pstack-hc-writeが書く子だけに付いていない'
 
 [ "$fail" = 0 ] && echo 'check.sh: ok'
 exit "$fail"

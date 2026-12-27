@@ -121,14 +121,15 @@ else
   trust='Yes, I trust this folder'; keys=(down enter)
 fi
 cmd+=("$task")
+labels=(--label pstack-hc=1); [ "$write" = 0 ] || labels+=(--label pstack-hc-write=1)
 
 if [ "$dry" = 1 ]; then
-  printf '%q ' hc run --bg --json --name "$name" --cwd "$cwd" --label pstack-hc=1 -- "${cmd[@]:0:${#cmd[@]}-1}"
+  printf '%q ' hc run --bg --json --name "$name" --cwd "$cwd" "${labels[@]}" -- "${cmd[@]:0:${#cmd[@]}-1}"
   printf '<task>\n'
   exit 0
 fi
 
-addr="$(hc run --bg --json --name "$name" --cwd "$cwd" --label pstack-hc=1 -- "${cmd[@]}" | jq -r .address)"
+addr="$(hc run --bg --json --name "$name" --cwd "$cwd" "${labels[@]}" -- "${cmd[@]}" | jq -r .address)"
 
 [ "$kind" = opencode ] || for _ in $(seq 1 60); do
   sleep 1

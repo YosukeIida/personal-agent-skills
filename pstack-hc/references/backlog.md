@@ -51,6 +51,19 @@ repo の `backlog/config.yml` の `statuses` にあるものだけを使う．`R
 
 子の task をすべて `Done` にしたら，親の task も `Done` にする．
 
+## 保留
+
+着手できる`To Do`のtaskを今は出さないと決めたら，何を待つかを次の形で残す．待つものが無くなれば，hook（pstack-hc-idle）の一覧に自動で戻る．
+
+| 待つもの | 残し方 |
+|---|---|
+| ほかのtask（同じファイルを触る，結果を使う，公開の後にする） | 依存に足す．`backlog task edit <id> --dep <今の依存,待つtask>`（`--dep`は置き換えなので，今の依存も書く） |
+| 動いている子やbackgroundの処理（VMやbuildの空き） | label `hold:<語>`を足す．`backlog task edit <id> --add-label hold:vm`．`<語>`は，待つ子の`--name`か，Bashの`description`に含まれる語にする．それが動いている間だけ保留になる |
+| userの判断 | 状態を`Blocked`にする．`Blocked`の無いrepoではlabel `hold:user`を足し，答えが来たら外す |
+| 急がない（優先度の付け方が実態と合わない） | 優先度をLowに直す |
+
+どれでも，notesに理由を1行足す．例「保留: TASK-271と同じSyncSettingsPane.swiftを触るので，271の後」
+
 ## 判断ログを残す
 
 pstack の判断ログ（`.scratch/decisions.tsv`）は gitignore で，worktree を消すと一緒に消える．親の判断ログは repo の本体の `.scratch/` にあり，worktree と一緒には消えない．子の worktree に判断ログがあれば，親の判断ログに行を足してから worktree を消す．
