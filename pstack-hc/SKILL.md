@@ -80,7 +80,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 6. commitさせるかは指示書で決める．userがcommitを許可した範囲なら，指示書に「branch`pstack/<name>/work`にcommitしてよい」と書き，workerにcommitさせてSHAを報告させる．許可が無ければ，workerは変更を残して止まり，orchestratorが`git -C <worktree> diff`で確かめてから扱う．検証役には，確かめたcommitのSHAを渡す．
 7. repoに`backlog/`があれば，orchestratorが仕事ごとにtaskを持つ（`references/backlog.md`．labelの`unit:<unit>`は`--name`と同じにする）．workerにはbacklogを触らせない．
 8. 同じworkerに続きを頼むときは`hc send <t> -- "<指示>"`で送り，4から繰り返す．新しい仕事は，pstackの規則どおり新しいworkerに渡す．
-9. 片付ける．workerのworktreeに判断ログがあれば，消す前にorchestratorの判断ログへ移す（`references/backlog.md`）．結果を取り込んだworker（`idle`・`done`）は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．
+9. 片付ける．workerのworktreeに判断ログがあれば，消す前にorchestratorの判断ログへ移す（`references/backlog.md`）．結果を取り込んだworker（`idle`・`done`）は`hc kill <t>`で閉じる．worktreeは，統合先のbranchに取り込んだ同じ手番で`git worktree remove <path>`と`git branch -D pstack/<name>/work`で消す．続けて，担当のworkerがいない残りを探す．`git worktree list`でworkerに対応しないworktree（branchが`pstack/<name>/work`でないものを含む）と，`ps -Ao pid=,ppid=,etime=,command= | grep "$HOME/herdr/workspaces/<repo>/" | awk '$2==1'`で起動元の終わったプロセスを一覧にし，消すか残すかとその理由をuserに伝える．未commitの変更があるもの，自分が作ったと確かめられないものは，userの承認を得てから消す．
 
 ## 役の表
 
