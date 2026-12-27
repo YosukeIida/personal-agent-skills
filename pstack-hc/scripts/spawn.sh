@@ -5,12 +5,12 @@ usage() {
   cat >&2 <<'EOF'
 usage: spawn.sh --name <name> --kind claude|codex|opencode --brief <file>
                 [--model <m>] [--effort <e>] [--account <a>] [--write]
-                [--worktree <rev> | --cwd <dir>] [--poteto] [--dry-run]
+                [--worktree <rev> | --cwd <dir>] [--poteto] [--fast] [--dry-run]
 EOF
   exit 2
 }
 
-name="" kind="" brief="" model="" effort="" account=personal write=0 rev="" cwd="" poteto=0 dry=0
+name="" kind="" brief="" model="" effort="" account=personal write=0 rev="" cwd="" poteto=0 fast=0 dry=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) name="$2"; shift 2 ;;
@@ -23,11 +23,13 @@ while [ $# -gt 0 ]; do
     --worktree) rev="$2"; shift 2 ;;
     --cwd) cwd="$2"; shift 2 ;;
     --poteto) poteto=1; shift ;;
+    --fast) fast=1; shift ;;
     --dry-run) dry=1; shift ;;
     *) usage ;;
   esac
 done
 [ -n "$name" ] && [ -f "$brief" ] || usage
+[ "$fast" = 0 ] || [ "$kind" = codex ] || usage
 case "$kind" in claude|codex) ;; opencode) [ -n "$model" ] && [ "$poteto" = 0 ] && { [ "$write" = 0 ] || [ -n "$rev" ]; } || usage ;; *) usage ;; esac
 
 workspaces="${HERDR_TEAM_WORKSPACES:-$HOME/herdr/workspaces}"
@@ -61,6 +63,7 @@ if [ "$kind" = codex ]; then
   cmd=(env "CODEX_HOME=$HOME/.codex-$account" codex -s "$sandbox" -a never)
   [ -z "$model" ] || cmd+=(-m "$model")
   [ -z "$effort" ] || cmd+=(-c "model_reasoning_effort=\"$effort\"")
+  [ "$fast" = 0 ] || cmd+=(-c 'service_tier="fast"')
   if [ "$write" = 1 ] && [ -n "$branch" ]; then
     common="$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)"
     gitdir="$common/worktrees/$name"

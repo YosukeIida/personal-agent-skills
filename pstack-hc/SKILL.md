@@ -94,6 +94,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 
 - 書いた子と別の系統にレビューさせる．CodexかDeepSeekが書いたらClaude，Claudeが書いたらCodexにする
 - modelとeffortは，Agent呼び出しの値ではなくこの表の値を使う．Codexは`gpt-6.3-astra` medium，Claudeは`opus` medium，opencodeは`opencode-go/deepseek-v4.1-flash` maxにする（userの指定，2026-12-25）．`gpt-6.2-sol`は，Codexの枠で送れる件数がastraとほぼ同じなので使わない
+- userがCodexをfastで使うと指定したときは，`spawn.sh`に`--fast`を付ける（2倍速で，枠も多く使う）．指定が無ければ付けない
 - Codexのアカウントはpersonal．userが指定したときだけ`--account labteam`
 
 ## 知らないと踏むこと
