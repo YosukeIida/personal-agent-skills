@@ -37,11 +37,16 @@ o="$(cd "$t/pstack-repo" && HERDR_TEAM_WORKSPACES="$t/ws" bash "$OLDPWD/pstack-h
 for x in "--cwd $t/ws/pstack-repo/o1" 'opencode run --standalone' '-m opencode-go/m#max' 'git\ push' 'external_directory' 'sandbox-exec' 'deny\ file-write' 'edit\":\"allow'; do
   grep -qF -- "$x" <<<"${o//\\#/#}" || ng "pstack-hc: opencodeの実装workerのコマンドに${x}が無い"
 done
-r="$(cd "$t/pstack-repo" && bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name r1 --kind claude --model opus --effort high --brief "$t/brief.md")"
+r="$(cd "$t/pstack-repo" && bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name r1 --kind claude --model opus --effort high --effort-reason user --brief "$t/brief.md")"
 for x in '--permission-mode auto' '--model opus' '--effort high'; do
   grep -qF -- "$x" <<<"$r" || ng "pstack-hc: claudeのworkerのコマンドに${x}が無い"
 done
 grep -qF 'pstack-hc-write=1' <<<"$w" && ! grep -qF 'pstack-hc-write=1' <<<"$r" || ng 'pstack-hc: label pstack-hc-writeが実装workerだけに付いていない'
+
+for k in claude codex; do
+  ! (cd "$t/pstack-repo" && HERDR_TEAM_WORKSPACES="$t/ws" bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --name "h-$k" --kind "$k" --effort high --worktree HEAD --brief "$t/brief.md" >/dev/null 2>&1) && [ ! -e "$t/ws/pstack-repo/h-$k" ] || ng "pstack-hc: ${k}を理由なしのhighで起動できる"
+  grep -qF medium <<<"$(cd "$t/pstack-repo" && bash "$OLDPWD/pstack-hc/scripts/spawn.sh" --dry-run --name "m-$k" --kind "$k" --brief "$t/brief.md")" || ng "pstack-hc: ${k}のeffortの既定がmediumでない"
+done
 
 [ "$fail" = 0 ] && echo 'check.sh: ok'
 exit "$fail"

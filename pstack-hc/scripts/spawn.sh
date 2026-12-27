@@ -6,11 +6,12 @@ usage() {
 usage: spawn.sh --name <name> --kind claude|codex|opencode --brief <file>
                 [--model <m>] [--effort <e>] [--account <a>] [--write]
                 [--worktree <rev> | --cwd <dir>] [--poteto] [--fast] [--dry-run]
+                [--effort-reason <why>]  claudeとcodexをmediumより上で起動するときは必須
 EOF
   exit 2
 }
 
-name="" kind="" brief="" model="" effort="" account=personal write=0 rev="" cwd="" poteto=0 fast=0 dry=0
+name="" kind="" brief="" model="" effort="" account=personal write=0 rev="" cwd="" poteto=0 fast=0 dry=0 why=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) name="$2"; shift 2 ;;
@@ -18,6 +19,7 @@ while [ $# -gt 0 ]; do
     --brief) brief="$2"; shift 2 ;;
     --model) model="$2"; shift 2 ;;
     --effort) effort="$2"; shift 2 ;;
+    --effort-reason) why="$2"; shift 2 ;;
     --account) account="$2"; shift 2 ;;
     --write) write=1; shift ;;
     --worktree) rev="$2"; shift 2 ;;
@@ -31,6 +33,14 @@ done
 [ -n "$name" ] && [ -f "$brief" ] || usage
 [ "$fast" = 0 ] || [ "$kind" = codex ] || usage
 case "$kind" in claude|codex) ;; opencode) [ -n "$model" ] && [ "$poteto" = 0 ] && { [ "$write" = 0 ] || [ -n "$rev" ]; } || usage ;; *) usage ;; esac
+
+if [ "$kind" != opencode ]; then
+  effort="${effort:-medium}"
+  case "$effort" in low|medium) ;; *) [ -n "$why" ] || {
+    printf 'effort %s で起動するには --effort-reason が要る．認めるのは，同じ仕事がmediumで2回失敗したときか，userがこの仕事に指定したときだけ．どちらでもなければ medium にする\n' "$effort" >&2
+    exit 2
+  } ;; esac
+fi
 
 workspaces="${HERDR_TEAM_WORKSPACES:-$HOME/herdr/workspaces}"
 repo="$(git rev-parse --show-toplevel)"

@@ -86,7 +86,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 
 | 仕事（pstackの役） | kind | model・effort | 書くか |
 |---|---|---|---|
-| 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | `gpt-6.3-astra` medium．xhighは，mediumで2回失敗したときか，userが指定したときだけ | 書く |
+| 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | `gpt-6.3-astra` medium | 書く |
 | 直し方が決まった実装（「modelの振り分け」の条件をすべて満たすもの） | opencode | `opencode-go/deepseek-v4.1-flash` max | 書く |
 | 調査（readonly, Explore．答えが`file:line`で確かめられるもの） | opencode | `opencode-go/deepseek-v4.1-flash` max | 読む．答えに`file:line`を付けさせ，判断に使う箇所はorchestratorが開いて確かめる |
 | 調査（原因が込み入る，設計の判断につながる） | codex | `gpt-6.3-astra` medium | 読む |
@@ -97,6 +97,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 
 - 実装したworkerと別の系統にレビューさせる．CodexかDeepSeekが書いたらClaude，Claudeが書いたらCodexにする
 - modelとeffortは，Agent呼び出しの値ではなくこの表の値を使う．Codexは`gpt-6.3-astra` medium，Claudeは`opus` medium，opencodeは`opencode-go/deepseek-v4.1-flash` maxにする（userの指定，2026-12-25）．`gpt-6.2-sol`は，Codexの枠で送れる件数がastraとほぼ同じなので使わない
+- ClaudeとCodexをmediumより上（high・xhigh・max）にするのは，同じ仕事がmediumで2回失敗したときか，userがその仕事に指定したときだけにする．`spawn.sh`に`--effort-reason "<理由>"`を付けないと起動しない．userの指定は，言われた仕事の外に広げない．引き継ぎや要約には「medium か high」のように幅で書かず，この規則の場所と，userが指定した仕事だけを書く
 - userがCodexをfastで使うと指定したときは，`spawn.sh`に`--fast`を付ける（2倍速で，枠も多く使う）．指定が無ければ付けない
 - Codexのアカウントはpersonal．userが指定したときだけ`--account labteam`
 
