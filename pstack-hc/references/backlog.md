@@ -1,14 +1,14 @@
 # backlog で task の状態を持つ
 
-repo に `backlog/` があるときに，pstack-hc の親（poteto-mode を動かすセッション）が従う．
+repo に `backlog/` があるときに，pstack-hc のorchestrator（poteto-mode を動かすセッション）が従う．
 Herdr app の tasks タブは，この task（申告）と，hc の端末の状態・統合先への取り込み（実態）を並べて表示する．
 
 ## 誰がどこに書くか
 
-- task の状態を書くのは親だけ．子には backlog を触らせない．user と相談用のセッションは，新しい task を `To Do` で足してよい．
+- task の状態を書くのはorchestratorだけ．workerには backlog を触らせない．user と相談用のセッションは，新しい task を `To Do` で足してよい．
 - repo の本体の checkout（統合先の branch．ararat は `develop`）で書く．worktree の中では書かない（worktree ごとに task が写り，ID が重なる）．
 - backlog の MCP が使えるなら MCP，使えない席（Codex など）は CLI を使う．
-- backlog の変更は，親が統合先へ commit するときに一緒に入れる．commit を許可されていない repo では commit せずに残す．tasks タブは作業ツリーのファイルを読むので，commit 前でも表示される．
+- backlog の変更は，orchestratorが統合先へ commit するときに一緒に入れる．commit を許可されていない repo では commit せずに残す．tasks タブは作業ツリーのファイルを読むので，commit 前でも表示される．
 
 ## task の切り方
 
@@ -32,7 +32,7 @@ tasks タブは，行にタイトルを，押したときの下半分に descrip
 ```bash
 cd <repo の本体> && backlog task create "<どこの・何が>" -l unit:<unit> -s "In Progress" --ref <指示書のパス> --plain \
   -d $'問題: …\nなぜ: …\n終わり: …' --ac "<確かめられる結果>"
-backlog task edit <id> -s Review --append-notes "検証の子に渡した．次は判定を待つ"
+backlog task edit <id> -s Review --append-notes "検証workerに渡した．次は判定を待つ"
 backlog task edit <id> -s Blocked --append-notes "owner に聞いている: SQ-2 は 0 pt に丸めるか，4 pt を残すか"
 backlog task edit <id> -s Done --final-summary "<変わったこと>（<commit>）"
 ```
@@ -43,11 +43,11 @@ repo の `backlog/config.yml` の `statuses` にあるものだけを使う．`R
 
 | 状態 | いつ |
 |---|---|
-| `To Do` | 仕事はあるが，まだ子に渡していない |
-| `In Progress` | 実装・調査・修正の子に渡した |
-| `Review` | 検証・レビューの子に渡した |
+| `To Do` | 仕事はあるが，まだworkerに渡していない |
+| `In Progress` | 実装・調査・修正のworkerに渡した |
+| `Review` | 検証・レビューのworkerに渡した |
 | `Blocked` | user の判断を待って止めた．notes に何を待っているかを書く |
-| `Done` | 親が検証の結果から取り込んでよいと判断し，かつ統合先の branch に取り込まれた．取り込まれただけ・commit しただけでは `Done` にしない |
+| `Done` | orchestratorが検証の結果から取り込んでよいと判断し，かつ統合先の branch に取り込まれた．取り込まれただけ・commit しただけでは `Done` にしない |
 
 子の task をすべて `Done` にしたら，親の task も `Done` にする．
 
@@ -58,7 +58,7 @@ repo の `backlog/config.yml` の `statuses` にあるものだけを使う．`R
 | 待つもの | 残し方 |
 |---|---|
 | ほかのtask（同じファイルを触る，結果を使う，公開の後にする） | 依存に足す．`backlog task edit <id> --dep <今の依存,待つtask>`（`--dep`は置き換えなので，今の依存も書く） |
-| 動いている子やbackgroundの処理（VMやbuildの空き） | label `hold:<語>`を足す．`backlog task edit <id> --add-label hold:vm`．`<語>`は，待つ子の`--name`か，Bashの`description`に含まれる語にする．それが動いている間だけ保留になる |
+| 動いているworkerやbackgroundの処理（VMやbuildの空き） | label `hold:<語>`を足す．`backlog task edit <id> --add-label hold:vm`．`<語>`は，待つworkerの`--name`か，Bashの`description`に含まれる語にする．それが動いている間だけ保留になる |
 | userの判断 | 状態を`Blocked`にする．`Blocked`の無いrepoではlabel `hold:user`を足し，答えが来たら外す |
 | 急がない（優先度の付け方が実態と合わない） | 優先度をLowに直す |
 
@@ -66,4 +66,4 @@ repo の `backlog/config.yml` の `statuses` にあるものだけを使う．`R
 
 ## 判断ログを残す
 
-pstack の判断ログ（`.scratch/decisions.tsv`）は gitignore で，worktree を消すと一緒に消える．親の判断ログは repo の本体の `.scratch/` にあり，worktree と一緒には消えない．子の worktree に判断ログがあれば，親の判断ログに行を足してから worktree を消す．
+pstack の判断ログ（`.scratch/decisions.tsv`）は gitignore で，worktree を消すと一緒に消える．orchestratorの判断ログは repo の本体の `.scratch/` にあり，worktree と一緒には消えない．workerの worktree に判断ログがあれば，orchestratorの判断ログに行を足してから worktree を消す．
