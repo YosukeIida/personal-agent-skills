@@ -47,7 +47,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
   - rebase・衝突の解消・小さい修正: 検証workerを1つ
   - 文言だけの変更: なし
 - **失敗と指摘の扱い**: 試験の失敗の原因調査と，失敗・レビュー指摘の修正は，実装したworkerに戻す（そのworkerを閉じていれば，指示書と報告を渡して新しいworkerに割り当てる）．orchestratorは自分で調べて直さない．orchestratorが直してよいのは，文言か，原因が分かっている1〜2行の修正だけにする．orchestratorが製品のコードを直したときは，その差分を別のworkerが統合の前に確認する．
-- **試験の実行**: 単位の試験・build・VMの操作は検証workerが流し，合否と失敗の要点だけを返す．orchestratorは結果を読んで判定する．待つ間にorchestratorが別の調査を始めない．止まったworkerの扱いと，次のtaskを出すことを先にする．
+- **試験の実行**: 単位の試験・build・VMの操作は検証workerが流し（画面を作る仕事では，実装workerが触った範囲を先に流し，検証workerはまとまりごとに1回，全体の試験と変更前後の比較をする），合否と失敗の要点だけを返す．orchestratorは結果を読んで判定する．待つ間にorchestratorが別の調査を始めない．止まったworkerの扱いと，次のtaskを出すことを先にする．
 - **統合を止める条件**: そのheadで失敗する実行があるか，userが踏むbugがあるときだけ止める．base に元からある問題と，ほかの気づきは，taskに積んで先へ進む．指示書に書いた合格条件に，検査やレビューの回を後から足さない（worker.md）．
 - **試験**: 単位ごとには，触った範囲の試験とその単位の新しい試験を流す．repo全体の試験や時間のかかる検査は，repoのAGENTS.mdが決めるまとまりで流す．まとまりで失敗したら，単位の順に二分探索して原因の単位を特定する．
 - **orchestratorの文脈**: 長い出力や記録の読み取りはworkerに渡し，要約だけを受け取る．文脈が膨らんだら，pause-safelyで引き継ぎを書き，新しいセッションでsession-pickupから続ける．
@@ -87,6 +87,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 | 仕事（pstackの役） | kind | model・effort | 書くか |
 |---|---|---|---|
 | 実装・修正（feature, bug-fix, refactoring, perf-issue, hillclimb, swarm workers, arena candidate） | codex | `gpt-6.3-astra` medium | 書く |
+| 画面を作る実装・修正（見た目をSimulatorで確認するもの．Simulatorまで動かせる実装workerは今はCodexだけ） | codex | `gpt-6.3-astra` medium | `--write --worktree <rev> --auto-approve`．指示書に，変えた画面を自分のSimulatorで表示して画像を見て直すこと，触った範囲のUIテストを流すこと，作ったSimulatorを消すことを書く |
 | 直し方が決まった実装（「modelの振り分け」の条件をすべて満たすもの） | opencode | `opencode-go/deepseek-v4.1-flash` max | 書く |
 | 調査（readonly, Explore．答えが`file:line`で確かめられるもの） | opencode | `opencode-go/deepseek-v4.1-flash` max | 読む．答えに`file:line`を付けさせ，判断に使う箇所はorchestratorが開いて確かめる |
 | 調査（原因が込み入る，設計の判断につながる） | codex | `gpt-6.3-astra` medium | 読む |
@@ -95,7 +96,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 | レビュー・判断と文章（judgment and prose, interrogate reviewers） | claude | `opus` medium | 読む |
 | パネル（arena runners, architect, interrogate） | 席ごとにclaudeとcodexを交互 | `opus` medium と `gpt-6.3-astra` medium | 役による |
 
-- 実装したworkerと別の系統にレビューさせる．CodexかDeepSeekが書いたらClaude，Claudeが書いたらCodexにする
+- 実装とレビュー・検証は，必ず別のprovider（modelの提供元）にする．実装はGPT（Codex）かDeepSeek，orchestratorとレビュー・検証はClaudeかGeminiを基本にする（userの方針，2026-12-31）．固定するのはproviderを分けることで，実装をCodexに限るものではない．spawn.shはGeminiの起動にまだ対応していないので，今のレビュー・検証はClaudeが受け持つ．Claudeが書いたものはCodexにレビューさせる
 - modelとeffortは，Agent呼び出しの値ではなくこの表の値を使う．Codexは`gpt-6.3-astra` medium，Claudeは`opus` medium，opencodeは`opencode-go/deepseek-v4.1-flash` maxにする（userの指定，2026-12-25）．`gpt-6.2-sol`は，Codexの枠で送れる件数がastraとほぼ同じなので使わない
 - ClaudeとCodexをmediumより上（high・xhigh・max）にするのは，同じ仕事がmediumで2回失敗したときか，userがその仕事に指定したときだけにする．`spawn.sh`に`--effort-reason "<理由>"`を付けないと起動しない．userの指定は，言われた仕事の外に広げない．引き継ぎや要約には「medium か high」のように幅で書かず，この規則の場所と，userが指定した仕事だけを書く
 - userがCodexをfastで使うと指定したときは，`spawn.sh`に`--fast`を付ける（2倍速で，枠も多く使う）．指定が無ければ付けない
@@ -105,6 +106,7 @@ gateは，pstackのskill（`/pstack:setup-pstack`を除く）を起動した記�
 
 - Codexのsandboxは，worktreeのgit管理領域（`.git/worktrees/<name>`）への書き込みを止めるので，そのままではcommitできない．spawn.shは，実装workerに`--add-dir`で`.git/worktrees/<name>`・`.git/objects`・`.git/refs/heads/pstack/<name>`・`.git/logs/refs/heads/pstack/<name>`だけを足す．gitはrefの隣に`.lock`を作るので，ref 1つではなくディレクトリを足す必要がある．branchをworkerごとのディレクトリ（`pstack/<name>/work`）に置くのは，ほかのworkerのbranchを書けないようにするためである．`.git/hooks`・`.git/config`・`logs/HEAD`・ほかのworkerや`master`のrefには書けないまま残る（codex-cli 0.175.0，2026-12-12に確認）
 - read-onlyのCodexは，ファイルを書くコマンド（テスト・build・`compileall`のキャッシュ）を実行できない（`Operation not permitted`，2026-12-12に確認）．検証役を読み取り専用のworkerにしない
+- `--auto-approve`は，Codexを`-a never`の代わりに`--approve-for-me`で起動する．sandboxは`workspace-write`のままで，その外に出る操作だけを自動の審査が判定し，人の確認では止まらない．iOSアプリの`swift test`・XcodeGen・build・UIテスト・撮影・Simulatorの作成と削除は，10件の申請がすべて承認されて約4分で通った（codex-cli 0.180.0，2026-12-31に確認）．拒否されたときの動きと，VMや実機の操作は確かめていない．審査は判断を誤りうるので，画面を作る仕事だけで使い，別の系統による検証は省かない
 - Codexのworkerはsandboxからhcのsocketに届かない．workerに`hc send`で報告させず，orchestratorが`hc wait`・`hc read`で受け取る
 - opencodeのworkerは`opencode run`で1回だけ動き，返答を出すと端末が終了する．`working`や`done`を報告しないので，`hc wait`は終了（`exit`）で返る．続きは`hc send`で頼めず，新しいworkerに割り当てる．起動した後に，`sqlite3 -readonly ~/.local/share/opencode/opencode.db "select model from session_v2 where directory='<cwd>' order by rowid desc limit 1"`で，`opencode-go`と`max`になっているかを確かめる
 - opencodeの権限の設定は，shellの命令による作業場所の外の読み取りを止めない（`ls ~/.ssh`が通った．opencode 2.5.1，2026-12-25に確認）．spawn.shは`sandbox-exec`で包み，書き込みは作業場所・そのbranch・一時ディレクトリ・opencodeの記録だけ，homeの読み取りは道具の設定・作業場所・repoの`.git`だけを許す．hcなどのsocketにも届かない．実装workerは`--worktree`を必須にし，直しのworkerも新しいworktreeに，直すcommitを指定して出す．通信先は絞っていないので，読めるものは外に出うる．公開できないrepoでは使う前にuserに確認する

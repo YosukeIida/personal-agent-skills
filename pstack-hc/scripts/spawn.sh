@@ -5,13 +5,14 @@ usage() {
   cat >&2 <<'EOF'
 usage: spawn.sh --name <name> --kind claude|codex|opencode --brief <file>
                 [--model <m>] [--effort <e>] [--account <a>] [--write]
-                [--worktree <rev> | --cwd <dir>] [--poteto] [--fast] [--dry-run]
+                [--worktree <rev> | --cwd <dir>] [--poteto] [--fast] [--auto-approve] [--dry-run]
                 [--effort-reason <why>]  claudeとcodexをmediumより上で起動するときは必須
+                [--auto-approve]  codexの実装worker（--write --worktree）だけ．sandboxの外の操作を自動の審査に回す
 EOF
   exit 2
 }
 
-name="" kind="" brief="" model="" effort="" account=personal write=0 rev="" cwd="" poteto=0 fast=0 dry=0 why=""
+name="" kind="" brief="" model="" effort="" account=personal write=0 rev="" cwd="" poteto=0 fast=0 approve=0 dry=0 why=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) name="$2"; shift 2 ;;
@@ -26,12 +27,14 @@ while [ $# -gt 0 ]; do
     --cwd) cwd="$2"; shift 2 ;;
     --poteto) poteto=1; shift ;;
     --fast) fast=1; shift ;;
+    --auto-approve) approve=1; shift ;;
     --dry-run) dry=1; shift ;;
     *) usage ;;
   esac
 done
 [ -n "$name" ] && [ -f "$brief" ] || usage
 [ "$fast" = 0 ] || [ "$kind" = codex ] || usage
+[ "$approve" = 0 ] || { [ "$kind" = codex ] && [ "$write" = 1 ] && [ -n "$rev" ]; } || usage
 case "$kind" in claude|codex) ;; opencode) [ -n "$model" ] && [ "$poteto" = 0 ] && { [ "$write" = 0 ] || [ -n "$rev" ]; } || usage ;; *) usage ;; esac
 
 if [ "$kind" != opencode ]; then
@@ -70,7 +73,8 @@ EOF
 
 if [ "$kind" = codex ]; then
   sandbox=read-only; [ "$write" = 1 ] && sandbox=workspace-write
-  cmd=(env "CODEX_HOME=$HOME/.codex-$account" codex -s "$sandbox" -a never)
+  cmd=(env "CODEX_HOME=$HOME/.codex-$account" codex)
+  if [ "$approve" = 1 ]; then cmd+=(--approve-for-me); else cmd+=(-s "$sandbox" -a never); fi
   [ -z "$model" ] || cmd+=(-m "$model")
   [ -z "$effort" ] || cmd+=(-c "model_reasoning_effort=\"$effort\"")
   [ "$fast" = 0 ] || cmd+=(-c 'service_tier="fast"')
