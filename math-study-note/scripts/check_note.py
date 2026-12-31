@@ -11,7 +11,7 @@ REQUIRED_SECTIONS = ["map", "obstacle", "scope", "refmap"]
 MATH_OR_CODE = re.compile(
     r"\$\$.*?\$\$|\$[^$\n]*\$|```.*?```|`[^`\n]*`|<(script|style|code|pre)\b.*?</\1>", re.S
 )
-SVG_MATH = re.compile(r"\$|\\[A-Za-z]+|[\u2070-\u209f\u1d62-\u1d6a]")
+SVG_TEX = re.compile(r"\$|\\[A-Za-z]+")
 
 
 def check(path: Path) -> list[str]:
@@ -32,8 +32,8 @@ def check(path: Path) -> list[str]:
     if re.search(r"\\mathbb\s*(?:\{\s*E\s*\}|E)\s*(?:\\(?:left|[bB]igg?l?)\s*)?[\[(]", text):
         errs.append("添字の無い期待値\\mathbb{E}[がある．\\mathbb{E}_{x\\sim p}[と書く")
     for svg in re.findall(r"<svg.*?</svg>", text, re.S):
-        if SVG_MATH.search(svg):
-            errs.append("SVGの中に数式がある．数式を含む図はHTML/CSSで組む")
+        if SVG_TEX.search(svg):
+            errs.append("SVGの中に生のTeXがある．SVGの文字はTeXを組まない．記号は数式用のフォントの<tspan>で組み，式は図の外に書く")
     link = r'(?:href|src)="([^"#]*)' if html else r"\]\(([^)#\s]*)"
     for target in re.findall(link, text):
         if target and ":" not in target and not (path.parent / target).exists():
@@ -49,6 +49,8 @@ def check(path: Path) -> list[str]:
         for fig in re.findall(r"<figure\b.*?</figure>", text, re.S):
             if re.search(operable, fig) and "初期状態" not in fig:
                 errs.append("操作できる図に「初期状態」の説明が無い．操作しなくても読める結論をキャプションに書く")
+        if re.search(r"<!--fig:[\w.]+-->\s*<!--/fig-->", text):
+            errs.append("図の初期状態が埋め込まれていない．scripts/embed_figs.jsを流す")
         if re.search(operable + r"|<details\b", text) and "@media print" not in text:
             errs.append("畳む要素か操作部があるのに@media printが無い．印刷では開いて出し，操作部は消す")
     return errs

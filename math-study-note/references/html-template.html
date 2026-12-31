@@ -2,6 +2,7 @@
 <!--
   math-study-note skillのHTMLの土台．題材は公開できる例（分類器のクロスエントロピーの分解）で，数値はすべて説明用の値である．
   使うときは，構成とCSSとscriptの骨組みを残して，内容を自分の題材に置き換える．使わない部品のCSSは消してよい．
+  操作できる図の初期状態は，scripts/embed_figs.js が「fig:名前.キー」の印（HTMLのコメント）の間に書き込む．図を直したら流し直す．
   実際のprojectの実測値や未公開の内容を，このファイルに書き戻さない（公開repoのため）．
 -->
 <html lang="ja">
@@ -10,234 +11,262 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>クロスエントロピー損失の分解（不確実性とモデル誤差は，どこまで分けられるか）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" integrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" integrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous"
         onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
 <style>
 :root{
-  --paper:#F6F8FB;--grid:rgba(43,76,126,.07);--ink:#1F2937;--sub:#5B6472;
-  --indigo:#2B4C7E;--indigo-soft:#E7EDF6;--teal:#2B7A78;--teal-soft:#E4F1F0;
-  --plum:#8A4B9E;--plum-soft:#F1E8F5;--amber:#E8A33D;--amber-soft:#FBEFD9;
-  --shu:#C43C3C;--shu-soft:#F9E9E9;--card:#FFFFFF;--line:#D8DFE9;--mute:#EEF1F6;
-  --mono:'IBM Plex Mono',ui-monospace,monospace;--serif:'Shippori Mincho',serif;
-  --sans:'Zen Kaku Gothic New',system-ui,sans-serif;
-  --measure:40em;
+  --paper:#fff;--ink:#1c2026;--sub:#5d6675;--rule:#dfe3ea;--band:#f4f5f8;--cell:#e2e6ed;
+  --A:#257de0;--B:#f47230;--pick:#20242b;--ok:#0aac23;--ng:#dc3c3d;
+  --ok-ink:#0b6b1a;--ng-ink:#b42a2b;--eq:#1f6f6b;--eq-soft:#e6f2f1;--ng-soft:#fbeceb;--link:#1d4f91;
+  --body:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --sans:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  /* 幅は2種類だけ: 本文の幅 --text と，本文＋欄外の幅 --full */
+  --text:38rem;--gap:2.25rem;--side:15rem;--full:calc(var(--text) + var(--gap) + var(--side));
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
-body{font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.8;font-size:16px;line-break:strict}
-a{color:var(--indigo)}
-code,.mono{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
-.shell{display:grid;grid-template-columns:14.5rem minmax(0,58rem);gap:0 2.5rem;max-width:78rem;margin:0 auto;padding:0 1.25rem 6rem}
+body{font-family:var(--body);font-weight:500;color:var(--ink);background:var(--paper);font-size:17px;line-height:1.95;line-break:strict}
+a{color:var(--link);text-underline-offset:.18em}
+code{font-family:var(--mono);font-size:.84em;overflow-wrap:anywhere}
+b,strong{font-weight:700}
+.shell{display:grid;grid-template-columns:13rem minmax(0,var(--full));gap:0 3rem;justify-content:center;padding:0 1.5rem 6rem}
 main{min-width:0}
+main > header,main > section,main > footer{max-width:var(--text)}
+.wide{width:var(--full);clear:both}
 
 /* 目次と現在地 */
-.side{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:2.2rem 0 1rem;font-size:13.5px;line-height:1.6}
-.side summary{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--sub);list-style:none;margin-bottom:.6rem}
+.side{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:2.6rem 0 1rem;font:500 13px/1.6 var(--sans)}
+.side summary{list-style:none;color:var(--sub);font-weight:700;margin-bottom:.5rem}
 .side summary::-webkit-details-marker{display:none}
 .side .here{display:none}
-.legend{margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub)}
-.legend b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;font-weight:500;margin-bottom:.4rem}
-.legend div{display:flex;gap:.5rem;align-items:baseline;margin:.25rem 0}
-.legend i{flex:none;width:.7rem;height:.7rem;border-radius:3px;transform:translateY(1px)}
-.side ol{list-style:none;border-left:2px solid var(--line)}
-.side li a{display:block;padding:.32rem .8rem;margin-left:-2px;border-left:2px solid transparent;color:var(--sub);text-decoration:none}
+.side ol{list-style:none;border-left:1px solid var(--rule)}
+.side li a{display:block;padding:.26rem 0 .26rem .9rem;margin-left:-1px;border-left:2px solid transparent;color:var(--sub);text-decoration:none}
 .side li a:hover{color:var(--ink)}
-.side li a[aria-current]{color:var(--indigo);font-weight:700;border-left-color:var(--indigo)}
-@media(max-width:1099px){
-  html{scroll-padding-top:3.5rem}
-  .shell{display:block}
-  .side{z-index:5;background:var(--paper);padding:.55rem 0;border-bottom:1px solid var(--line);max-height:none;overflow:visible}
-  .side summary{margin:0;cursor:pointer;letter-spacing:.04em;font-family:var(--sans);font-size:13px}
-  .side summary::before{content:"目次 ▾　"}
-  .side .here{display:inline;color:var(--indigo);font-weight:700}
-  .side .label,.legend{display:none}
-  .side ol{margin-top:.5rem;max-height:60vh;overflow:auto}
-}
+.side li a[aria-current]{color:var(--ink);font-weight:700;border-left-color:var(--ink)}
+.legend{margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--rule);color:var(--sub);font-size:12.5px}
+.legend b{display:block;margin-bottom:.4rem}
+.legend div{display:flex;align-items:center;gap:.5rem;margin:.2rem 0}
+.legend i{width:10px;height:10px;border-radius:2px;flex:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 
-/* 冒頭 */
-.top{padding:3.2rem 1.25rem 2rem;margin:0 -1.25rem;border-bottom:3px double var(--indigo);
-  background:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
-.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--indigo);margin-bottom:.8rem}
-h1{font-family:var(--serif);font-weight:800;font-size:clamp(24px,4.2vw,36px);line-height:1.45;color:var(--indigo);text-wrap:balance}
-h1 .sub{display:block;color:var(--shu);font-size:.82em;margin-top:.2em}
-.lede{margin-top:1.1rem;max-width:var(--measure)}
-.lede b{background:linear-gradient(transparent 62%,var(--amber-soft) 62%)}
-.pos{margin-top:1rem;font-size:13.5px;color:var(--sub);max-width:46em}
-
-/* 節 */
-section{margin-top:4.5rem}
-.sec-no{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--indigo);border-left:3px solid var(--indigo);padding-left:10px;margin-bottom:.5rem}
-h2{font-family:var(--serif);font-weight:700;font-size:clamp(20px,3vw,26px);line-height:1.5;margin-bottom:.8rem;text-wrap:balance}
-h3{font-family:var(--serif);font-weight:700;font-size:18px;margin:2rem 0 .6rem}
-p{margin-bottom:.8rem}
-main :is(p,ul,ol,dl,.note,.ans,.answer){max-width:var(--measure)}
-.fig :is(p,ul,ol,dl,.note),.method :is(p,ul){max-width:none}
-ul,ol{margin:0 0 .8rem 1.4em}
-li{margin-bottom:.3rem}
-.ans{background:var(--indigo-soft);border-left:4px solid var(--indigo);border-radius:0 10px 10px 0;padding:.7rem 1rem;margin:0 0 1.2rem;font-weight:500}
-.ans::before{content:"答え";display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--indigo);font-weight:600}
-.note{background:var(--indigo-soft);border-left:4px solid var(--indigo);border-radius:0 12px 12px 0;padding:.8rem 1.1rem;margin:1rem 0;font-size:14.5px}
-.note.warn{background:var(--shu-soft);border-left-color:var(--shu)}
-.note.strict{background:var(--teal-soft);border-left-color:var(--teal)}
-.answer{border:1.5px solid var(--teal);background:var(--teal-soft);border-radius:14px;padding:1rem 1.3rem;margin-top:1.2rem}
-.answer .lbl{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;color:var(--teal);font-weight:600}
-.pill{font-family:var(--mono);font-size:11px;border-radius:99px;padding:2px 9px;font-weight:600;white-space:nowrap;display:inline-block;border:1px solid var(--sub);color:var(--sub);background:var(--card)}
-.pill.todo{background:var(--shu-soft);color:var(--shu);border-color:var(--shu)}
-.pill.eq{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
-
-/* 用語の参照 */
-a.t{color:inherit;text-decoration:underline dotted var(--indigo);text-underline-offset:3px;cursor:help}
-a.t:focus-visible,.seg label:has(:focus-visible),button:focus-visible,summary:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
-#pop{border:1px solid var(--indigo);border-radius:10px;padding:.7rem .9rem;max-width:min(24rem,calc(100vw - 2rem));background:var(--card);color:var(--ink);
-  box-shadow:0 6px 24px rgba(31,41,55,.16);font-size:14px;line-height:1.7}
-#pop b{display:block;color:var(--indigo);margin-bottom:.15rem}
+/* 見出しと本文 */
+.top{padding:3.2rem 0 .4rem}
+.kicker{font:500 13px var(--sans);color:var(--sub);margin-bottom:.9rem}
+h1{font:700 clamp(1.3rem,5.6vw,2.3rem)/1.42 var(--sans)}
+h1,h2,h3,.ans{word-break:auto-phrase}
+h1 .nb{display:inline-block}
+h1 .sub{display:block;font-size:.6em;font-weight:500;color:var(--sub);margin-top:.35rem}
+.lead{display:grid;grid-template-columns:var(--text) var(--side);gap:0 var(--gap);align-items:start;margin-top:1.4rem}
+.lead > p{margin:0}
+.lead > .mn{float:none;width:auto;margin:.45rem 0 0}
+section{margin-top:4.4rem}
+main > header + section{margin-top:3rem}
+.sec-no{font:700 13px var(--sans);color:var(--sub)}
+.sec-no::before{content:"§ "}
+h2{font:700 1.5rem/1.5 var(--sans);margin:.1rem 0 .9rem;text-wrap:balance}
+h3{font:700 1.08rem/1.6 var(--sans);margin:2.4rem 0 .6rem}
+p{margin:.9rem 0}
+main ol,main ul{margin:.9rem 0 .9rem 1.5rem}
+main li{margin:.3rem 0}
+/* 問いの見出しの直下に置く，答えの行 */
+.ans{font:700 1rem/1.85 var(--sans);border-left:3px solid var(--ink);padding:.1rem 0 .1rem 1rem;margin:0 0 1.4rem}
+/* 欄外の注．注を付ける文の直後に，段落の中の span として置く．その行の高さから欄外に出る */
+.mn{display:block;float:right;clear:right;width:var(--side);margin:.4rem calc(-1 * (var(--side) + var(--gap))) .8rem 0;font:500 12.5px/1.75 var(--sans);color:var(--sub);word-break:auto-phrase}
+.note{border-left:3px solid var(--rule);padding:.3rem 0 .3rem 1rem;margin:1.3rem 0}
+.note.strict{border-color:var(--eq)}.note.strict > b:first-child{color:var(--eq)}
+.note.warn{border-color:var(--ng)}.note.warn > b:first-child{color:var(--ng-ink)}
+.answer{border:1.5px solid var(--ink);border-radius:6px;padding:.8rem 1.1rem;margin:1.8rem 0}
+.answer .lbl{font:700 13px var(--sans);color:var(--sub)}
+.pill{display:inline-block;font:700 11.5px/1.55 var(--sans);border-radius:99px;padding:0 .55rem;border:1px solid;vertical-align:.1em;white-space:nowrap}
+.pill.eq{color:var(--eq);border-color:var(--eq);background:var(--eq-soft)}
+.pill.todo{color:var(--ng-ink);border-color:#e3a3a3;background:var(--ng-soft)}
+a.t{color:inherit;text-decoration:underline dotted #8b93a1;text-underline-offset:.22em;cursor:help}
+a.t:focus-visible,.seg label:has(:focus-visible),button:focus-visible,summary:focus-visible{outline:2px solid var(--A);outline-offset:2px}
+#pop{border:1px solid var(--ink);border-radius:6px;padding:.7rem .9rem;max-width:min(24rem,calc(100vw - 2rem));background:#fff;color:var(--ink);font:500 13.5px/1.75 var(--sans);box-shadow:0 6px 24px rgb(20 24 31 / .16)}
+#pop b{display:block;margin-bottom:.15rem}
 @supports (position-area:bottom){
   .t-anchor{anchor-name:--t}
   #pop{position-anchor:--t;position-area:bottom span-right;position-try-fallbacks:flip-block,flip-inline;inset:auto;margin:.4rem 0}
 }
 
-/* 表 */
-.tbl-wrap{overflow-x:auto;margin:1rem 0}
-/* KaTeXの読み上げ用の要素は絶対配置なので，横にスクロールする箱を基準にして外へ出さない */
+/* 表．横にスクロールする箱は position:relative にする（KaTeXの読み上げ用の要素が絶対配置で，付けないとページが横に広がる） */
 .tbl-wrap,.katex-display,.derive > .eq{position:relative}
-table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:12px;overflow:hidden}
-th,td{padding:.6rem .8rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-thead th{background:var(--indigo-soft);font-size:12.5px;color:var(--indigo);white-space:nowrap}
-tr:last-child td{border-bottom:none}
-th.grp{background:var(--mute);font-size:12px;letter-spacing:.08em;color:var(--sub);padding:.35rem .8rem}
-th.grp.eqg{background:var(--teal-soft);color:var(--teal)}
-td.k{font-weight:700;min-width:9em}
-td.src{font-size:12.5px;color:var(--sub);min-width:8em}
-table.num{width:auto;min-width:100%}
-table.num td,table.num th{text-align:right;white-space:nowrap;padding:.38rem .55rem}
-table.num td{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px}
-table.num :is(td,th):first-child{text-align:left}
-table.num tr.sel td{background:var(--amber-soft);font-weight:600}
-table.num :is(tr.need td:first-child,td.need,th.need){box-shadow:inset 3px 0 0 var(--amber)}
-table.num.wide{width:100%}
-table.num tfoot td{border-top:2px solid var(--line);border-bottom:none;font-weight:600}
-td.d0{color:var(--teal)}td.d1{color:var(--shu);font-weight:600}
+.tbl-wrap{overflow-x:auto;margin:1.3rem 0}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:.2rem 0}
+table{border-collapse:collapse;width:100%;font:500 13.5px/1.7 var(--sans)}
+th{text-align:left;font-weight:700;color:var(--sub);font-size:12.5px;padding:.45rem .7rem;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+td{padding:.5rem .7rem;border-bottom:1px solid var(--rule);vertical-align:top}
+td.k{font-weight:700}
+table.num{width:auto;margin-top:.7rem;font-variant-numeric:tabular-nums}
+table.num td,table.num th{text-align:right;white-space:nowrap;padding:.28rem .7rem}
+table.num td:first-child,table.num th:first-child{text-align:left}
+table.num tr.sel td{background:#e6e9ef;font-weight:700}
+table.num tr.need td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+table.num .d0{color:var(--ok-ink)}table.num .d1{color:var(--ng-ink);font-weight:700}
+table.num tfoot td{border-top:1.5px solid var(--ink);border-bottom:none;font-weight:700}
 
-/* 図の枠と説明 */
-.fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin:1.5rem 0;box-shadow:0 1px 2px rgba(31,41,55,.04)}
-.fig-h{display:flex;flex-wrap:wrap;gap:.4rem .6rem;align-items:center;justify-content:space-between;margin-bottom:.9rem;font-weight:700;font-size:14.5px}
-.fig-h .kind{display:flex;gap:.4rem;font-weight:400}
-.kind span{font-family:var(--mono);font-size:11px;border-radius:99px;padding:1px 9px;border:1px solid var(--sub);color:var(--sub);white-space:nowrap}
-.kind .toy{border-color:#B57F22;color:#7A5410;background:var(--amber-soft)}
-.kind .meas{border-color:var(--indigo);color:var(--indigo);background:var(--indigo-soft)}
-figcaption{font-size:13px;color:var(--sub);margin-top:1rem;border-top:1px solid var(--line);padding-top:.7rem}
-figcaption div{margin-top:.2rem}
+/* 定義を左右に並べる */
+.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem;margin:1.5rem 0}
+.method{border-top:3px solid var(--ink);padding-top:.7rem;font:500 14px/1.8 var(--sans)}
+.method.i{border-color:var(--A)}.method.p{border-color:var(--B)}
+.method :is(h3,h4){margin:0 0 .4rem;font-size:15px}
+.method p{margin:.3rem 0;color:var(--sub)}
+.method ul{list-style:none;margin:.5rem 0 0}
+.method li{padding-left:1.1em;position:relative;margin:0 0 .3rem}
+.method li::before{content:"";position:absolute;left:0;top:.85em;width:.55em;height:1px;background:var(--sub)}
+
+/* 導出: 式は本文の幅に，その行でしたことは欄外に書く */
+.derive{display:grid;grid-template-columns:var(--text) var(--side);gap:.8rem var(--gap);align-items:center;margin:1.3rem 0;padding:1rem 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.derive .eq{overflow-x:auto;overflow-y:hidden}
+.derive .why{font:500 12.5px/1.75 var(--sans);color:#3d4553}
+
+/* 図 */
+.fig{background:var(--band);border-radius:6px;padding:1.2rem 1.5rem 1.3rem;margin:1.9rem 0 2.3rem;font-family:var(--sans);font-size:13px;line-height:1.75;word-break:auto-phrase}
+.fig-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.3rem 1rem;font-weight:700;font-size:14px;margin-bottom:.9rem}
+.kind{display:flex;flex-wrap:wrap;gap:.4rem;font-weight:500;font-size:12px;color:var(--sub)}
+.kind span{border:1px solid #c5cbd6;border-radius:99px;padding:0 .6rem;background:#fff;white-space:nowrap}
+figcaption{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--side) - 1.5rem);gap:.25rem var(--gap);margin-top:1.1rem;padding-top:.9rem;border-top:1px solid #d5dae3;color:#3d4553}
+figcaption > div{grid-column:1}
+figcaption > .src{grid-column:2;grid-row:1 / span 8;color:var(--sub);font-size:12.5px}
 figcaption b{color:var(--ink)}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;margin:1.2rem 0}
-.compare.lab2{grid-template-columns:1fr;margin:0;gap:.9rem}
-.mrow{display:grid;grid-template-columns:auto minmax(15rem,1fr);gap:.4rem 1.2rem;align-items:start}
-.mrow .tbl-wrap{margin:.6rem 0 0}.mrow .verdict{margin-top:.6rem}
-.mrow table.num{min-width:0}
-@media(max-width:760px){.compare,.mrow{grid-template-columns:1fr}}
-.method{border-radius:14px;padding:1.1rem 1.2rem;border:1.5px solid;min-width:0}
-.method.i{background:var(--indigo-soft);border-color:var(--indigo)}
-.method.p{background:var(--plum-soft);border-color:var(--plum)}
-.method h3,.method h4{margin:0 0 .4rem;font-family:var(--serif);font-size:16.5px}
-.method.i :is(h3,h4){color:var(--indigo)}.method.p :is(h3,h4){color:var(--plum)}
-.method ul{list-style:none;font-size:14px;margin:.6rem 0 0}
-.method li{padding-left:1.2em;position:relative}
-.method li::before{content:"—";position:absolute;left:0;opacity:.5}
-.method .tbl-wrap{margin:.6rem 0 0}
-.method table{font-size:13px}
-.verdict{font-size:13.5px;margin-top:.7rem;padding:.6rem .8rem;background:var(--card);border-radius:10px;border:1px solid var(--line)}
-.verdict div + div{margin-top:.25rem}
-.katex-display{margin:.9rem 0;overflow-x:auto;overflow-y:hidden}
-
-/* 導出: 式の行と，その行でしたこと */
-.derive{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:.2rem 1.4rem;align-items:center;margin:1rem 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.9rem 1.2rem}
-.derive > .eq{padding:.35rem 0;overflow-x:auto}
-.derive > .why{font-size:13.5px;color:var(--sub);border-left:2px solid var(--line);padding-left:.9rem}
-@media(max-width:760px){.derive{grid-template-columns:1fr}.derive > .why{border-left:none;padding:0 0 .5rem 1.2rem}}
-
-/* 層の地図 */
-.layer-map{display:grid;grid-template-columns:1fr 14rem;gap:.6rem .9rem}
-@media(max-width:700px){.layer-map{grid-template-columns:1fr}}
-.layer{border-radius:12px;padding:.8rem 1rem;border:1.8px solid}
-.layer.l1{background:var(--indigo-soft);border-color:var(--indigo)}
-.layer.l2{background:var(--teal-soft);border-color:var(--teal)}
-.layer.l3{background:var(--amber-soft);border-color:var(--amber)}
-.layer .lname{font-weight:700;font-size:14.5px}
-.layer .lbody{font-size:13.5px;color:var(--sub);margin-top:2px;line-height:1.65}
-.layer .lmath{margin-top:6px;font-size:14.5px;overflow-x:auto}
-.layer-use{background:var(--paper);border:1.2px solid var(--line);border-radius:12px;padding:.7rem .8rem;font-size:13px;display:flex;flex-direction:column;justify-content:center;gap:3px}
-.layer-use span{color:var(--sub);font-size:12.5px}
-.layer-arrow{grid-column:1/-1;text-align:center;font-size:12.5px;color:var(--shu);font-weight:700}
-.layer-arrow::before{content:"↓ "}
-/* 測れる量と，分けられない内訳 */
-.barlab{font-size:13.5px;font-weight:700;margin:.8rem 0 .4rem}
-.bar{border-radius:9px;min-height:48px;display:flex;align-items:center;justify-content:center;font-size:15px;position:relative;padding:.3rem .6rem}
-.bar.meas{background:var(--indigo-soft);border:1.8px solid var(--indigo);color:var(--indigo)}
-.bar.split{border:1.5px solid var(--line);background:linear-gradient(90deg,#F3F6FA 0 58%,#FFFFFF 58% 100%)}
-.bar.split .half{flex:1;text-align:center;color:var(--sub);font-size:14px}
-.bar.split .divider{position:absolute;left:58%;top:-7px;bottom:-7px;border-left:2.5px dashed var(--shu)}
-.bar-side{font-size:12.5px;margin-top:5px;text-align:right}
-.bar-side.ok{color:var(--teal)}.bar-side.ng{color:var(--shu)}
-/* 分布の棒 */
-.method.teal{background:var(--teal-soft);border-color:var(--teal)}.method.teal :is(h3,h4){color:var(--teal)}
-.method.shu{background:var(--shu-soft);border-color:var(--shu)}.method.shu :is(h3,h4){color:var(--shu)}
-.dist{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:.6rem 0 .4rem}
-.dist .col{background:var(--card);border-radius:10px;padding:.55rem .5rem .4rem;border:1px solid var(--line)}
-.dist .dlab{font-size:12px;text-align:center;margin-bottom:6px;color:var(--sub)}
-.bars{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:72px;border-bottom:1.4px solid var(--line)}
-.bars i{display:block;width:18px;border-radius:2px 2px 0 0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.dfoot{font-size:12px;color:var(--sub);text-align:center;margin-top:5px;line-height:1.45}
-.concl{background:var(--card);border-radius:10px;padding:.6rem .8rem;text-align:center;margin-top:.5rem;border:1.4px solid var(--line)}
-.method.teal .concl{border-color:var(--teal)}.method.shu .concl{border-color:var(--shu)}
-.concl .ctext{font-size:12.5px;color:var(--sub);margin-top:4px}
-/* 和と内訳の帯 */
-.stack{display:flex;height:34px;border-radius:7px;overflow:hidden;background:var(--mute);font-size:12.5px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.stack > div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:#fff;font-weight:700;border-right:2px solid var(--card)}
-.stack .h{background:var(--teal)}.stack .k{background:var(--plum)}
-.stack-axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--sub);margin-top:2px}
-
-/* 操作できる図 */
-.ctl{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;align-items:center;margin-bottom:1rem;padding-bottom:.9rem;border-bottom:1px solid var(--line);font-size:13px}
-.ctl .cl{color:var(--sub);margin-right:.4rem}
-.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;vertical-align:middle}
-.seg label{padding:.25rem .65rem;cursor:pointer;border-right:1px solid var(--line);background:var(--card);min-width:2.1em;text-align:center;line-height:1.35}
-.seg label small{display:block;font-family:var(--mono);font-size:10.5px;opacity:.75}
+.ctl{display:flex;flex-wrap:wrap;gap:.5rem 1.3rem;align-items:center;margin-bottom:1rem}
+.ctl .cl{color:var(--sub);margin-right:.45rem}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid #c5cbd6;border-radius:7px;overflow:hidden;background:#fff;vertical-align:middle}
+.seg label{padding:.2rem .62rem;cursor:pointer;border-right:1px solid var(--rule);min-width:2.1em;text-align:center;line-height:1.4}
 .seg label:last-child{border-right:none}
+.seg label small{display:block;font-size:10.5px;color:var(--sub);font-variant-numeric:tabular-nums}
 .seg input{position:absolute;opacity:0;pointer-events:none}
-.seg label:has(input:checked){background:var(--indigo);color:#fff;font-weight:700}
-.ctl button{font:inherit;padding:.25rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;color:var(--ink)}
-.ctl input[type=range]{vertical-align:middle;width:11rem;accent-color:var(--indigo)}
-.ctl output{font-family:var(--mono);font-weight:600}
-.made{font-size:12px;color:var(--sub)}
-.state{display:none;font-size:12.5px;color:var(--sub);margin-bottom:.6rem}
+.seg label:has(input:checked){background:var(--ink);color:#fff;font-weight:700}
+.seg label:has(input:checked) small{color:#cfd5de}
+.ctl button{font:inherit;padding:.2rem .7rem;border:1px solid #c5cbd6;border-radius:7px;background:#fff;cursor:pointer;color:var(--ink)}
+.ctl input[type=range]{vertical-align:middle;width:11rem;accent-color:var(--ink)}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums}
+.made{font-size:12px;color:var(--sub);flex-basis:100%}
+.state{display:none;font-size:12.5px;color:var(--sub);margin:0 0 .6rem}
+.fnote{margin:.8rem 0 0;color:#3d4553}
+.vd{display:grid;gap:.45rem;margin-top:.9rem}
+.vd > div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:.6rem;align-items:start}
+.vd > div > span{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem}
+.chip{display:inline-block;border-radius:6px;padding:.05rem .6rem;border:1px solid;background:#fff}
+.chip.ok{color:var(--ok-ink);border-color:#9fd3a8}.chip.ng{color:var(--ng-ink);border-color:#eeb0b0}.chip.un{border-color:#c5cbd6}
+details.data{margin-top:.9rem}
+details.data summary{cursor:pointer;color:var(--sub)}
+details.data table + table{margin-top:1rem}
+
+/* SVGの図．色は，2つの符号の識別と，一致・不一致にだけ使う */
+.fg{display:block;width:100%;height:auto;overflow:visible;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.fg text{font:500 12px var(--sans);fill:var(--ink)}
+.fg .b{font-weight:700}.fg .mut{fill:var(--sub)}
+.fg .in{font-size:11.5px;fill:#4a5361;font-variant-numeric:tabular-nums}.fg .in.on{fill:#fff;font-weight:700}
+.fg .halo{paint-order:stroke;stroke:var(--band);stroke-width:3px;stroke-linejoin:round}
+.fg .m{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}.fg .sb{font-size:9.5px}
+.fg .cell{fill:var(--cell)}.fg .cell.ai{fill:#cfe0f8}.fg .A{fill:var(--A)}.fg .B,.fg .cell.B{fill:var(--B)}.fg .cell.pick{fill:var(--pick)}
+.fg .lt{opacity:.38}
+.fg .funnel{fill:var(--B);opacity:.17}
+.fg .brk{fill:none;stroke:var(--A);stroke-width:2.2}.fg .brk.b{stroke:var(--B)}.fg .brk.k{stroke:#8b93a1;stroke-width:1.2}
+.fg .guide{stroke:var(--A);stroke-width:1.2;stroke-dasharray:4 3}.fg .guide.k{stroke:var(--ink)}
+.fg .axis{stroke:#8b93a1;stroke-width:1}.fg .grid{stroke:#dfe3ea;stroke-width:1}.fg .tick{stroke:#8b93a1;stroke-width:.8}
+.fg .conn{stroke:#aab1bd;stroke-width:1}
+.fg .realm{fill:var(--ink)}
+.fg .bound{stroke:var(--A);stroke-width:1.4;stroke-dasharray:5 3}
+.fg .band{fill:#e6e9ef}
+.fg .ok{fill:var(--ok)}.fg .ng{fill:var(--ng)}
+.fg .lens{fill:#fff;stroke:#c5cbd6;stroke-width:1}
+.fg .lead{stroke:#aab1bd;stroke-width:1;stroke-dasharray:2 3}
+.fg .mk{stroke:var(--A);stroke-width:2.2}.fg .mk.B{stroke:var(--B)}.fg .mk.dash{stroke-dasharray:4 3}
+.fg .ah{fill:#8b93a1}
+.fg .ln{fill:none;stroke:var(--A);stroke-width:2;stroke-linejoin:round}.fg .dot{fill:var(--A)}.fg .ring{fill:none;stroke:var(--ink);stroke-width:1.6}
+
+/* 図1: 見取り図 */
+.map{display:grid;grid-template-columns:10.5rem minmax(0,1fr) minmax(0,1fr);gap:6px 10px}
+.map-h{color:var(--sub);font-size:12.5px;padding:0 .8rem .3rem}
+.map-h b{display:block;font-size:14.5px;color:var(--ink)}
+.map-h:is(.a,.b) b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.45rem;background:var(--A);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.map-h.b b::before{background:var(--B)}
+.map-k{font-weight:700;padding:.55rem 0}
+.map-k small{display:block;font-weight:500;font-size:12px;color:var(--sub)}
+.map-c{background:#fff;border-radius:4px;padding:.6rem .8rem;border-left:3px solid var(--ink)}
+.map-c.a{border-left-color:var(--A)}
+.map-c.b{border-left-color:var(--B)}
+.map-c.both{grid-column:2 / 4}
+.map-step{grid-column:2 / -1;font-size:12.5px;color:var(--sub);padding:0 .8rem}
+.map-c.eq{border-left-color:var(--eq)}
+.map-c .pic{width:auto;max-width:100%;margin-bottom:.4rem}
+.map-sep{grid-column:1 / -1;font-weight:700;font-size:12.5px;color:var(--sub);border-top:1px solid #d5dae3;margin-top:.5rem;padding-top:.6rem}
+
+/* 静的な図の部品: 横の帯（幅を%で書く）と，小さな棒の分布 */
+.hrows{display:grid;grid-template-columns:10.5rem minmax(0,1fr) 13rem;gap:.55rem 1rem;align-items:center}
+.hb{display:flex;gap:2px;height:26px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.hb i{display:block;border-radius:3px;min-width:2px}
+.hb .a,.bars .a{background:var(--A)}.hb .b,.bars .b{background:var(--B)}.hb .k{background:var(--pick)}
+.hrows > span{color:var(--sub);font-variant-numeric:tabular-nums}
+.dist{display:flex;gap:1.6rem;margin:.6rem 0}
+.dist > div{flex:1}
+.bars{display:flex;align-items:flex-end;gap:6px;height:72px;border-bottom:1px solid #8b93a1;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.bars i{flex:1;border-radius:2px 2px 0 0}
+.dist small{display:block;color:var(--sub);font-size:12px;margin-top:.25rem}
 
 /* 確認の問い，用語，脚注 */
-.quiz details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.7rem 1rem;margin:.6rem 0;max-width:var(--measure)}
-.quiz summary{cursor:pointer;font-weight:700}
+.quiz details{border-bottom:1px solid var(--rule);padding:.7rem 0}
+.quiz summary{cursor:pointer;font:700 15px/1.75 var(--sans)}
 .quiz details p{margin:.5rem 0 0}
-.terms{display:grid;grid-template-columns:minmax(8em,auto) 1fr;gap:.1rem 1.2rem;max-width:none;font-size:14.5px}
-.terms dt{font-weight:700;padding:.45rem 0;border-top:1px solid var(--line)}
-.terms dd{padding:.45rem 0;border-top:1px solid var(--line)}
-.terms :is(dt,dd):target,.terms dt:target + dd{background:var(--amber-soft)}
-footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub);font-family:var(--mono)}
+.terms{display:grid;grid-template-columns:minmax(8em,auto) 1fr;gap:0 1.2rem;font-size:.92em}
+.terms dt{font:700 14px/1.9 var(--sans);padding:.5rem 0;border-top:1px solid var(--rule)}
+.terms dd{padding:.5rem 0;border-top:1px solid var(--rule)}
+.terms dt:target,.terms dt:target + dd{background:#fff6d6}
+footer{margin-top:5rem;padding-top:1rem;border-top:1px solid var(--rule);font:500 12.5px var(--sans);color:var(--sub)}
 
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* 目次を上に畳む */
+@media(max-width:1199px){
+  html{scroll-padding-top:3.5rem}
+  .shell{grid-template-columns:minmax(0,var(--full))}
+  .side{z-index:5;background:var(--paper);padding:.55rem 0;max-height:none;overflow:visible;border-bottom:1px solid var(--rule)}
+  .side summary{display:flex;gap:.8rem;margin:0;cursor:pointer}
+  .side .here{display:inline;color:var(--ink)}
+  .side details[open] ol{margin-top:.5rem;max-height:60vh;overflow:auto}
+  .legend{display:none}
+}
+/* 欄外を無くして1列にする */
+@media(max-width:959px){
+  :root{--text:100%;--gap:0rem;--side:0rem}
+  main > header,main > section,main > footer{max-width:none}
+  .wide{width:auto}
+  .mn{float:none;width:auto;margin:.6rem 0 .6rem .2rem;padding-left:.8rem;border-left:2px solid var(--rule)}
+  .lead{grid-template-columns:minmax(0,1fr)}
+  .lead > .mn{margin:1rem 0 0 .2rem}
+  figcaption,.derive{grid-template-columns:minmax(0,1fr);gap:.3rem}
+  figcaption > .src{grid-column:1;grid-row:auto}
+  .fig{padding:1rem 1rem 1.1rem}
+}
+@media(max-width:700px){
+  body{font-size:16px}
+  .compare{grid-template-columns:minmax(0,1fr)}
+  .seg label{padding:.2rem .4rem;min-width:0;flex:1 1 auto}
+  .vd > div{grid-template-columns:minmax(0,1fr);gap:.3rem}
+  .tbl-wrap > table:not(.num){min-width:34rem}
+  .map{grid-template-columns:1fr 1fr}.map-h:first-child{display:none}.map-k{grid-column:1 / -1;padding-bottom:0}.map-c.both{grid-column:1 / -1}
+  .hrows{grid-template-columns:minmax(0,1fr)}.hrows > b{margin-top:.5rem}
+}
 @media print{
-  body{background:#fff;font-size:10.5pt}
+  :root{--text:100%;--gap:0rem;--side:0rem}
+  body{font-size:10.5pt}
   .shell{display:block;padding:0}
+  main > header,main > section,main > footer{max-width:none}
+  .wide{width:auto}
+  .mn{float:none;width:auto;margin:.5rem 0 .5rem .2rem;padding-left:.8rem;border-left:2px solid var(--rule)}
+  .lead{grid-template-columns:minmax(0,1fr)}
+  figcaption,.derive{grid-template-columns:minmax(0,1fr);gap:.3rem}
+  figcaption > .src{grid-column:1;grid-row:auto}
   .side,.ctl,#pop,.kind span:not(.toy):not(.meas){display:none!important}
   .state{display:block}
-  .mrow{grid-template-columns:1fr}.tbl-wrap{overflow:visible}
-  .top{background:none;margin:0;padding:0 0 1rem}
-  section{margin-top:2rem}
-  .fig,.derive,.method,table,.note,.answer,.ans{break-inside:avoid}
-  h2,h3{break-after:avoid}
+  section{margin-top:2.2rem}
+  .fig svg,.map-c,.map-k,figcaption,.derive,.method,table,.note,.answer,.ans,.vd{break-inside:avoid}
+  h2,h3,.sec-no,.fig-h,.ctl{break-after:avoid}
   details:not([open])::details-content{content-visibility:visible;display:block}
-  .quiz details > *{display:block}
-  a{color:inherit;text-decoration:none}
-  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 </style>
 </head>
@@ -248,7 +277,7 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
   <details open id="toc">
     <summary><span class="label">目次</span><span class="here" id="here"></span></summary>
     <ol>
-      <li><a href="#top">要約と対応表</a></li>
+      <li><a href="#top">要約</a></li>
       <li><a href="#map">1. 記号の層</a></li>
       <li><a href="#identity">2. 分解の導出</a></li>
       <li><a href="#obstacle">3. 分けられない内訳</a></li>
@@ -262,38 +291,21 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
   </details>
   <div class="legend" aria-label="色の意味">
     <b>色の意味</b>
-    <div><i style="background:var(--indigo)"></i>定義，本文の骨格</div>
-    <div><i style="background:var(--teal)"></i>等号で言えること</div>
-    <div><i style="background:var(--plum)"></i>対比する側，近似</div>
-    <div><i style="background:var(--amber)"></i>注目する量，初出の語</div>
-    <div><i style="background:var(--shu)"></i>言えないこと，未検証</div>
+    <div><i style="background:var(--A)"></i>真の分布，ラベルの不確実性</div>
+    <div><i style="background:var(--B)"></i>予測，モデル誤差</div>
+    <div><i style="background:var(--pick)"></i>測れる量（クロスエントロピー）</div>
   </div>
 </nav>
 
 <main>
-<noscript><p class="note warn" style="margin-top:1.5rem">数式と図2の値はJavaScriptで描く．無効のときは，式はTeXの記法のまま表示され，図2は説明文の初期状態の値だけが読める．</p></noscript>
+<noscript><p class="note warn" style="margin-top:1.5rem">数式はJavaScriptで組む．無効のときは，式はTeXの記法のまま表示される．図2は初期状態の図が表示され，操作はできない．</p></noscript>
 <header class="top" id="top">
   <p class="kicker">学習用ノート（公開できる題材で作った例）</p>
-  <h1>クロスエントロピー損失の分解<span class="sub">不確実性とモデル誤差は，どこまで分けられるか</span></h1>
-  <p class="lede"><b>クロスエントロピーは，ラベルの不確実性 $H(p_x)$ とモデル誤差 $D_{KL}(p_x\,\|\,q_x)$ の和に，等号で分解できる．</b>仮定は $p_x \ll q_x$ の1つである．ただし，単一ラベルのテスト損失から測れるのは和だけで，2項の境界は決まらない．モデル誤差だけを等号で取り出せるのは，$H(p_x) = 0$ の標本に限られる．</p>
-
-  <div class="tbl-wrap">
-  <table>
-    <thead><tr><th>問い</th><th>層</th><th>言えること</th><th>導出・根拠</th></tr></thead>
-    <tbody>
-      <tr><th class="grp eqg" colspan="4">等号で言えること</th></tr>
-      <tr><td class="k">損失は2項に分解できるか</td><td>個別の入力</td><td>$H(p_x, q_x) = H(p_x) + D_{KL}(p_x\,\|\,q_x)$ <span class="pill eq">等号</span></td><td class="src"><a href="#identity">2. 分解の導出</a></td></tr>
-      <tr><td class="k">1標本の損失は，モデル誤差に等しいか</td><td>個別の入力</td><td>$H(p_x) = 0$ の標本では等しい <span class="pill eq">等号</span></td><td class="src"><a href="#condition">4. 等号が出る標本</a></td></tr>
-    </tbody>
-    <tbody>
-      <tr><th class="grp" colspan="4">言えないこと，未検証のこと</th></tr>
-      <tr><td class="k">平均損失から，モデル誤差の絶対値を取り出せるか</td><td>データセット全体</td><td>単一ラベルだけでは取り出せない</td><td class="src"><a href="#obstacle">3. 分けられない内訳</a></td></tr>
-      <tr><td class="k">粗視化した損失は，どれだけ元の値に近いか</td><td>粗視化したラベル</td><td>下界になることだけ言える <span class="pill todo">近さは未検証</span></td><td class="src"><a href="#map">1. 記号の層</a></td></tr>
-    </tbody>
-  </table>
+  <h1><span class="nb">クロスエントロピー損失の分解</span><span class="sub">不確実性とモデル誤差は，どこまで分けられるか</span></h1>
+  <div class="lead wide">
+    <p><b>クロスエントロピーは，ラベルの不確実性 $H(p_x)$ とモデル誤差 $D_{KL}(p_x\,\|\,q_x)$ の和に，等号で分解できる．</b>仮定は $p_x \ll q_x$ の1つだけである．ただし，単一ラベルのテスト損失から測れるのは和だけで，2項の境界は決まらない．モデル誤差だけを等号で取り出せるのは，$H(p_x) = 0$ の標本に限られる．</p>
+    <aside class="mn">このノートに新規の主張・新規の実測値はない．数値はすべて説明のために作った値である．skillを使わずに書いた比較用の文書（<code>without-skill.md</code>）に無かった4点は，<a href="#refmap">9. 参照マップ</a>に挙げた．</aside>
   </div>
-
-  <p class="pos">このノートに新規の主張・新規の実測値はない．数値はすべて説明のために作った値である．skillを使わずに書いた比較用の文書（<code>without-skill.md</code>）に無かった点は4つである．(a) 3つの層の分離，(b) 恒等変形の全行の導出と仮定，(c) 単一ラベルでは2項を分けられないことの図示，(d) 2つの推定の不備の対比．</p>
 </header>
 
 <section id="map">
@@ -301,39 +313,35 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
   <h2>同じ記号 $H(p,q)$ は，どの層の量を指しているか</h2>
   <p class="ans">3つの層がある．データセット全体の期待値，1つの入力 $x$ の条件付き分布，クラスを粗視化したラベルである．2項を分けられるかどうかは，2番目の層で決まる．</p>
 
-  <figure class="fig">
-    <div class="fig-h"><span>図1　記号の3つの層</span></div>
-    <div class="layer-map" role="group" aria-label="3つの層の地図">
-      <div class="layer l1">
-        <div class="lname">データセット全体</div>
-        <div class="lbody">変数 $(X, Y)$．期待値は $\mathbb{E}_{(x,y)\sim p_{\mathrm{data}}}[\cdot]$．単位は nats／sample</div>
-        <div class="lmath">$H(p,q) = H(Y\mid X) + \mathbb{E}_{x\sim p_X}[D_{KL}(p(\cdot\mid x)\,\|\,q(\cdot\mid x))]$</div>
-      </div>
-      <div class="layer-use"><b style="color:var(--indigo)">テストの平均損失を比べる層</b><span>内訳は直接には分けられない</span></div>
+  <figure class="fig wide" id="fig-map">
+    <div class="fig-h"><span>図1　記号の3つの層</span><span class="kind"><span class="toy">絵は説明用の値</span></span></div>
+    <div class="map" role="group" aria-label="3つの層の見取り図">
+      <div class="map-h"></div>
+      <div class="map-h"><b>対象と変数</b></div>
+      <div class="map-h"><b>その層で言えること</b></div>
 
-      <div class="layer-arrow">入力 $x$ を固定して，条件付き分布に移る</div>
+      <div class="map-k">データセット全体<small>テストの平均損失を比べる層</small></div>
+      <div class="map-c"><svg class="fg pic" viewBox="0 0 220 36" width="220" height="36" role="img" aria-label="多数の入力のそれぞれに，ラベルの分布がある"><rect x="0" y="13" width="7" height="21" rx="2" class="cell"/><rect x="9" y="28" width="7" height="6" rx="2" class="cell"/><rect x="18" y="31" width="7" height="3" rx="2" class="cell"/><rect x="32" y="4" width="7" height="30" rx="2" class="cell"/><rect x="41" y="34" width="7" height="0" rx="2" class="cell"/><rect x="50" y="34" width="7" height="0" rx="2" class="cell"/><rect x="64" y="22" width="7" height="12" rx="2" class="cell"/><rect x="73" y="23.5" width="7" height="10.5" rx="2" class="cell"/><rect x="82" y="26.5" width="7" height="7.5" rx="2" class="cell"/><rect x="96" y="31" width="7" height="3" rx="2" class="cell"/><rect x="105" y="10" width="7" height="24" rx="2" class="cell"/><rect x="114" y="31" width="7" height="3" rx="2" class="cell"/><rect x="128" y="19" width="7" height="15" rx="2" class="cell"/><rect x="137" y="19" width="7" height="15" rx="2" class="cell"/><rect x="146" y="34" width="7" height="0" rx="2" class="cell"/><rect x="160" y="28" width="7" height="6" rx="2" class="cell"/><rect x="169" y="28" width="7" height="6" rx="2" class="cell"/><rect x="178" y="16" width="7" height="18" rx="2" class="cell"/><rect x="192" y="7" width="7" height="27" rx="2" class="cell"/><rect x="201" y="31" width="7" height="3" rx="2" class="cell"/><rect x="210" y="34" width="7" height="0" rx="2" class="cell"/><line x1="0" y1="34.5" x2="220" y2="34.5" class="axis"/></svg>変数 $(X, Y)$．期待値は $\mathbb{E}_{(x,y)\sim p_{\mathrm{data}}}[\cdot]$．単位は nats／sample</div>
+      <div class="map-c">$H(p,q) = H(Y\mid X) + \mathbb{E}_{x\sim p_X}[D_{KL}(p_x\,\|\,q_x)]$<br>和は測れるが，内訳は直接には分けられない（<a href="#obstacle">3. 分けられない内訳</a>）</div>
 
-      <div class="layer l2">
-        <div class="lname">個別の入力 $x$ の条件付き分布</div>
-        <div class="lbody">変数 $Y \mid X = x$．真の分布 $p_x(y) = p(y\mid x)$，予測 $q_x(y) = q(y\mid x)$</div>
-        <div class="lmath">$H(p_x, q_x) = H(p_x) + D_{KL}(p_x \,\|\, q_x)$　（等号）</div>
-      </div>
-      <div class="layer-use"><b style="color:var(--teal)">等号が出る条件を決める層</b><span>$H(p_x) = 0$ なら $-\log q_x(y^*) = D_{KL}$</span></div>
+      <div class="map-step">↓ 入力 $x$ を固定して，条件付き分布に移る</div>
 
-      <div class="layer-arrow">上位のクラスの集合 $S \subset \mathcal{Y}$ に粗視化する（データ処理不等式）</div>
+      <div class="map-k">個別の入力 $x$<small>等号が出る条件を決める層</small></div>
+      <div class="map-c"><svg class="fg pic" viewBox="0 0 220 36" width="220" height="36" role="img" aria-label="1つの入力の，真の分布と予測"><rect x="0" y="13" width="12" height="21" rx="2" class="A"/><rect x="14" y="28" width="12" height="6" rx="2" class="A"/><rect x="28" y="31" width="12" height="3" rx="2" class="A"/><rect x="60" y="28" width="12" height="6" rx="2" class="B"/><rect x="74" y="19" width="12" height="15" rx="2" class="B"/><rect x="88" y="25" width="12" height="9" rx="2" class="B"/><line x1="0" y1="34.5" x2="104" y2="34.5" class="axis"/></svg>変数 $Y \mid X = x$．真の分布 $p_x(y) = p(y\mid x)$ と，予測 $q_x(y) = q(y\mid x)$</div>
+      <div class="map-c eq">$H(p_x, q_x) = H(p_x) + D_{KL}(p_x \,\|\, q_x)$ <span class="pill eq">等号</span><br>$H(p_x) = 0$ なら $-\log q_x(y^*) = D_{KL}$（<a href="#identity">2. 分解の導出</a>，<a href="#condition">4. 等号が出る標本</a>）</div>
 
-      <div class="layer l3">
-        <div class="lname">粗視化したラベル $Z = \mathbf{1}\{Y \in S\}$</div>
-        <div class="lbody">細かい分類の曖昧さを除き，合意が取れる上位のクラス $S$ の確率 $Q_x(S)$ だけを問う</div>
-        <div class="lmath">$-\log Q_x(S) = D_{KL}(p_x^Z \,\|\, q_x^Z) \le D_{KL}(p_x \,\|\, q_x)$</div>
-      </div>
-      <div class="layer-use"><b style="color:#B57F22">下界で評価する層</b><span class="pill todo" style="align-self:flex-start">実データでの検証は未実施</span></div>
+      <div class="map-step">↓ 上位のクラスの集合 $S \subset \mathcal{Y}$ に粗視化する（データ処理不等式）</div>
+
+      <div class="map-k">粗視化したラベル<small>下界で評価する層</small></div>
+      <div class="map-c"><svg class="fg pic" viewBox="0 0 220 36" width="220" height="36" role="img" aria-label="クラスを2つにまとめた分布"><rect x="0" y="7" width="19" height="27" rx="2" class="A"/><rect x="21" y="31" width="19" height="3" rx="2" class="A"/><rect x="60" y="13" width="19" height="21" rx="2" class="B"/><rect x="81" y="25" width="19" height="9" rx="2" class="B"/><line x1="0" y1="34.5" x2="104" y2="34.5" class="axis"/></svg>変数 $Z = \mathbf{1}\{Y \in S\}$．細かい分類の曖昧さを除き，上位のクラス $S$ の確率 $Q_x(S)$ だけを問う</div>
+      <div class="map-c">$-\log Q_x(S) = D_{KL}(p_x^Z \,\|\, q_x^Z) \le D_{KL}(p_x \,\|\, q_x)$<br>下界になることだけ言える <span class="pill todo">近さは未検証</span></div>
     </div>
     <figcaption>
       <div><b>図1: 記号の3つの層．</b></div>
       <div>同じ $H(p,q)$ が，どの対象の量を指しているかを見るための図である．</div>
-      <div>上から下へ，対象を狭める操作（入力の固定，粗視化）を矢印に書いた．</div>
+      <div>上から下へ対象を狭め，狭める操作（入力の固定，粗視化）を層の間に書いた．右の列は，その層で言えることと，根拠の節である．</div>
       <div>データセット全体の式では内訳を分けられず，分けられる条件は個別の入力の層で初めて決まる．</div>
+      <div class="src">絵の棒は説明のために作った値である．青が真の分布，橙が予測である．</div>
     </figcaption>
   </figure>
 
@@ -345,38 +353,31 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
 <section id="identity">
   <div class="sec-no">2</div>
   <h2>クロスエントロピーは，どう分解できるか</h2>
-  <p class="ans">$H(p_x, q_x) = H(p_x) + D_{KL}(p_x\,\|\,q_x)$ と分解できる（等号）．仮定は，$p_x(y) &gt; 0$ ならば $q_x(y) &gt; 0$ であること（$p_x \ll q_x$）の1つである．</p>
-  <p>先に3クラスの例で確認し，そのあとで一般の場合を導出する．図2の分布は説明のために作った値で，対数は自然対数，単位は nats／sample である．</p>
+  <p class="ans">$H(p_x, q_x) = H(p_x) + D_{KL}(p_x\,\|\,q_x)$ と分解できる（等号）．仮定は1つだけで，$p_x(y) &gt; 0$ ならば $q_x(y) &gt; 0$ であること（$p_x \ll q_x$）である．</p>
+  <p>先に3クラスの例で確認し，そのあとで一般の場合を導出する．<span class="mn" role="note">対数は自然対数で，単位は nats／sample である．</span>図2の分布は，説明のために作った値である．</p>
 
-  <figure class="fig lab" id="fig-ce">
-    <div class="fig-h"><span>図2　損失の和と，その内訳</span><span class="kind"><span class="toy">説明用の値</span><span>操作できる</span></span></div>
+  <figure class="fig wide lab" id="fig-ce">
+    <div class="fig-h"><span>図2　2項の和と，クロスエントロピー</span><span class="kind"><span class="toy">説明用の値</span><span>操作できる</span></span></div>
     <div class="ctl">
       <span><span class="cl">真の分布 $p_x$</span><span class="seg" role="radiogroup" aria-label="真の分布"><label><input type="radio" name="p" data-p="det">1点に集中</label><label><input type="radio" name="p" data-p="mild" checked>やや曖昧</label><label><input type="radio" name="p" data-p="amb">曖昧</label></span></span>
-      <span><label class="cl" for="lam">予測 $q_x$ を真の分布に近づける</label><input type="range" id="lam" min="0" max="20" step="1" value="0"> <output id="lam-out" for="lam"></output></span>
+      <span><label class="cl" for="lam">予測 $q_x$ を真の分布に近づける</label><input type="range" id="lam" min="0" max="20" step="1" value="0"> <output id="lam-out" for="lam">0%</output></span>
       <span class="made">どの分布も説明のために作った値である．</span>
     </div>
-    <p class="state" id="ce-state"></p>
-    <div class="compare" style="margin:0 0 1rem">
-      <div class="dist" style="margin:0">
-        <div class="col"><div class="dlab">真の分布 $p_x$</div><div class="bars" id="bars-p"></div><div class="dfoot" id="foot-p"></div></div>
-        <div class="col"><div class="dlab">予測 $q_x$</div><div class="bars" id="bars-q"></div><div class="dfoot" id="foot-q"></div></div>
-      </div>
-      <div class="verdict" id="ce-v" style="margin:0"></div>
-    </div>
-    <div class="stack" id="stack" role="img"></div>
-    <div class="stack-axis"><span>0</span><span>1.7 nats／sample</span></div>
+    <p class="state" id="s-decomp"><!--fig:decomp.state-->表示している状態: 真の分布「やや曖昧」，予測を真の分布に 0% 近づけた．<!--/fig--></p>
+    <div id="g-decomp"><!--fig:decomp.svg--><svg class="fg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 836 266" width="836" height="266" role="img" aria-label="真の分布は (0.70, 0.20, 0.10)，予測は (0.20, 0.50, 0.30)．不確実性 0.802 とモデル誤差 0.584 の和は 1.386 で，クロスエントロピー 1.386 と一致する．"><text x="132" y="14" class="b">真の分布 <tspan class="m">p</tspan><tspan class="sb" dy="3">x</tspan><tspan dy="-3">&#8203;</tspan></text><line x1="132" y1="124.5" x2="384" y2="124.5" class="axis"/><rect x="146" y="65.2" width="56" height="58.8" rx="2" class="A"/><text x="174" y="60.2" class="in" text-anchor="middle">0.70</text><text x="174" y="140" class="mut" text-anchor="middle">クラス1</text><rect x="230" y="107.2" width="56" height="16.8" rx="2" class="A"/><text x="258" y="102.2" class="in" text-anchor="middle">0.20</text><text x="258" y="140" class="mut" text-anchor="middle">クラス2</text><rect x="314" y="115.6" width="56" height="8.4" rx="2" class="A"/><text x="342" y="110.6" class="in" text-anchor="middle">0.10</text><text x="342" y="140" class="mut" text-anchor="middle">クラス3</text><text x="412" y="14" class="b">予測 <tspan class="m">q</tspan><tspan class="sb" dy="3">x</tspan><tspan dy="-3">&#8203;</tspan></text><line x1="412" y1="124.5" x2="664" y2="124.5" class="axis"/><rect x="426" y="107.2" width="56" height="16.8" rx="2" class="B"/><text x="454" y="102.2" class="in" text-anchor="middle">0.20</text><text x="454" y="140" class="mut" text-anchor="middle">クラス1</text><rect x="510" y="82" width="56" height="42" rx="2" class="B"/><text x="538" y="77" class="in" text-anchor="middle">0.50</text><text x="538" y="140" class="mut" text-anchor="middle">クラス2</text><rect x="594" y="98.8" width="56" height="25.2" rx="2" class="B"/><text x="622" y="93.8" class="in" text-anchor="middle">0.30</text><text x="622" y="140" class="mut" text-anchor="middle">クラス3</text><text x="0" y="193" class="b">2項の和</text><text x="678" y="193">0.802 + 0.584 = 1.386</text><rect x="133" y="176" width="248.9" height="26" rx="3" class="A"/><text x="257.5" y="193" class="in on" text-anchor="middle">不確実性 0.802</text><rect x="383.9" y="176" width="180.7" height="26" rx="3" class="B"/><text x="474.3" y="193" class="in on" text-anchor="middle">モデル誤差 0.584</text><text x="0" y="227" class="b">クロスエントロピー</text><text x="678" y="227">1.386 nats／sample</text><rect x="133" y="210" width="431.6" height="26" rx="3" class="cell pick"/><text x="348.8" y="227" class="in on" text-anchor="middle">1.386</text><line x1="565.6" y1="170" x2="565.6" y2="242" class="guide k"/><line x1="132" y1="242" x2="664" y2="242" class="axis"/><line x1="132" y1="242" x2="132" y2="246" class="axis"/><text x="132" y="260" class="mut" text-anchor="start">0</text><line x1="288.5" y1="242" x2="288.5" y2="246" class="axis"/><text x="288.5" y="260" class="mut" text-anchor="middle">0.5</text><line x1="444.9" y1="242" x2="444.9" y2="246" class="axis"/><text x="444.9" y="260" class="mut" text-anchor="middle">1</text><line x1="601.4" y1="242" x2="601.4" y2="246" class="axis"/><text x="601.4" y="260" class="mut" text-anchor="middle">1.5</text></svg><!--/fig--></div>
+    <p class="fnote" id="n-decomp"><!--fig:decomp.note-->2項の和 1.386 は，クロスエントロピー 1.386 と一致する．<!--/fig--></p>
     <figcaption>
       <div><b>図2: 3クラスの例での，クロスエントロピーとその2項．</b></div>
       <div>分布を変えても，2項の和がクロスエントロピーに一致するかどうかを見るための図である．</div>
-      <div>帯の全長がクロスエントロピーで，左の区間が $H(p_x)$，右の区間が $D_{KL}(p_x\,\|\,q_x)$ である．和が一致する恒等式を見せるために，積み上げた帯にした．</div>
+      <div>上は真の分布と予測である．下の2本の帯は同じ軸の上にあり，上の帯が不確実性 $H(p_x)$ とモデル誤差 $D_{KL}(p_x\,\|\,q_x)$ を並べたもの，下の帯がクロスエントロピーである．和が一致することを，2本の帯の右端が同じ位置に来ることで見せる．</div>
       <div>初期状態（やや曖昧な $p_x = (0.7, 0.2, 0.1)$，$q_x = (0.2, 0.5, 0.3)$）では，$0.802 + 0.584 = 1.386$ で，クロスエントロピー $1.386$ と一致する．予測を真の分布に近づけると $D_{KL}$ は0に近づくが，$H(p_x)$ は残る．真の分布を1点に集中させると $H(p_x) = 0$ になり，損失の全体が $D_{KL}$ になる．</div>
-      <div>値は説明のために作ったもので，実測ではない．</div>
+      <div class="src">値は説明のために作ったもので，実測ではない．</div>
     </figcaption>
   </figure>
 
   <h3>一般の場合の導出</h3>
   <p>入力 $x$ を固定し，離散分布 $p_x$，$q_x$ が $p_x \ll q_x$ を満たすとする．和は $p_x(y) &gt; 0$ のクラス $y$ について取る．</p>
-  <div class="derive">
+  <div class="derive wide">
     <div class="eq">$\displaystyle H(p_x, q_x) = -\sum_{y} p_x(y) \log q_x(y)$</div>
     <div class="why">クロスエントロピーの定義である．</div>
     <div class="eq">$\displaystyle {}= -\sum_{y} p_x(y) \log\!\Big(p_x(y) \cdot \frac{q_x(y)}{p_x(y)}\Big)$</div>
@@ -387,7 +388,7 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
     <div class="why">第1項はエントロピー，第2項はKLダイバージェンスの定義である．どちらも0以上である．</div>
   </div>
   <div class="note strict">
-    <b>これは近似ではなく恒等式である．</b>仮定は $p_x \ll q_x$ の1つである．この枠組みは，Cover and Thomas（2006）<i>Elements of Information Theory</i> の2章にある標準のものである．
+    <b>これは近似ではなく恒等式である．</b>仮定は $p_x \ll q_x$ の1つだけである．この枠組みは，Cover and Thomas（2006）<i>Elements of Information Theory</i> の2章にある標準のものである．
   </div>
 </section>
 
@@ -396,25 +397,20 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
   <h2>実測のテスト損失から，2項を分けられるか</h2>
   <p class="ans">分けられない．単一ラベルから測れるのは2項の和だけで，真の分布 $p_x$ が分からない限り，内訳の境界は決まらない．</p>
 
-  <figure class="fig">
+  <figure class="fig wide">
     <div class="fig-h"><span>図3　測れる和と，決まらない内訳</span><span class="kind"><span class="toy">説明用の値</span></span></div>
-    <div role="group" aria-label="測れる量と，内訳が決まらないことを示す図">
-      <div class="barlab">測れる量（テストセットでの平均の負の対数尤度）</div>
-      <div class="bar meas">$0.82\ \text{nats／sample}$</div>
-      <div class="bar-side ok">単一ラベル $(x_i, y_i)$ から観測できる</div>
-      <div class="barlab">その内訳</div>
-      <div class="bar split">
-        <div class="half">$H(p_x) = {?}$　ラベルの不確実性</div>
-        <div class="divider"></div>
-        <div class="half">$D_{KL}(p_x\,\|\,q_x) = {?}$　モデル誤差</div>
-      </div>
-      <div class="bar-side ng">単一ラベルだけでは，境界の位置が決まらない</div>
+    <div class="hrows" role="group" aria-label="同じ和になる3通りの内訳">
+      <b>測れる量</b><div class="hb"><i class="k" style="width:82%"></i></div><span>平均の損失 0.82</span>
+      <b>内訳の候補1</b><div class="hb"><i class="b" style="width:82%"></i></div><span>不確実性 0，モデル誤差 0.82</span>
+      <b>内訳の候補2</b><div class="hb"><i class="a" style="width:30%"></i><i class="b" style="width:52%"></i></div><span>不確実性 0.30，モデル誤差 0.52</span>
+      <b>内訳の候補3</b><div class="hb"><i class="a" style="width:60%"></i><i class="b" style="width:22%"></i></div><span>不確実性 0.60，モデル誤差 0.22</span>
     </div>
     <figcaption>
       <div><b>図3: 測れる和と，決まらない内訳．</b></div>
       <div>平均損失の1つの数値から，2項の内訳が決まるかどうかを見るための図である．</div>
-      <div>合計の $0.82$ nats／sample は測れるが，破線の位置（2項の境界）は，$p_x$ が分からない限り決まらない．</div>
-      <div>$0.82$ は説明のために作った値である．</div>
+      <div>帯の長さは nats／sample で，4本とも同じ軸である．3通りの候補は，どれも和が $0.82$ になる．</div>
+      <div>測れるのは1番上の帯の長さだけで，青と橙の境界の位置は，$p_x$ が分からない限り決まらない．</div>
+      <div class="src">$0.82$ と3通りの内訳は，説明のために作った値である．</div>
     </figcaption>
   </figure>
 
@@ -430,31 +426,31 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
   <p class="ans">真の分布が正解 $y^*$ に確率1で集中する標本である．このとき $H(p_x) = 0$ なので，$-\log q_x(y^*) = D_{KL}(p_x\,\|\,q_x)$ が成り立つ．</p>
   <div class="note"><b>仮定:</b> 標本のラベルが決定論的であること（$p_x(y^*) = 1$）．以降の等号はこの仮定の上で成り立つ．</div>
 
-  <figure class="fig">
+  <figure class="fig wide">
     <div class="fig-h"><span>図4　決定論的な標本と，曖昧な標本</span><span class="kind"><span class="toy">説明用の値</span></span></div>
     <div class="compare" role="group" aria-label="決定論的な標本と曖昧な標本の対比" style="margin:0">
-      <div class="method teal">
+      <div class="method">
         <h4>決定論的な標本　$H(p_x) = 0$</h4>
         <div class="dist">
-          <div class="col"><div class="dlab">真の分布 $p_x$</div><div class="bars"><i style="height:68px;background:#2B7A78"></i><i style="height:0"></i><i style="height:0"></i></div><div class="dfoot">$y^*$ に確率1</div></div>
-          <div class="col"><div class="dlab">予測 $q_x$</div><div class="bars"><i style="height:44px;background:#8A4B9E"></i><i style="height:18px;background:#C3A6D1"></i><i style="height:10px;background:#C3A6D1"></i></div><div class="dfoot">ほかのクラスに漏れた確率が誤差</div></div>
+          <div><div class="bars"><i class="a" style="height:100%"></i><i></i><i></i></div><small>真の分布 $p_x$．$y^*$ に確率1</small></div>
+          <div><div class="bars"><i class="b" style="height:62%"></i><i class="b" style="height:26%"></i><i class="b" style="height:12%"></i></div><small>予測 $q_x$．ほかのクラスに漏れた確率が誤差</small></div>
         </div>
-        <div class="concl">$-\log q_x(y^*) = D_{KL}(p_x \,\|\, q_x)$<div class="ctext">損失の全体がモデル誤差である（等号）</div></div>
+        <p>$-\log q_x(y^*) = D_{KL}(p_x \,\|\, q_x)$ <span class="pill eq">等号</span><br>損失の全体がモデル誤差である．</p>
       </div>
-      <div class="method shu">
+      <div class="method">
         <h4>曖昧な標本　$H(p_x) &gt; 0$</h4>
         <div class="dist">
-          <div class="col"><div class="dlab">真の分布 $p_x$</div><div class="bars"><i style="height:40px;background:#C43C3C"></i><i style="height:30px;background:#C43C3C"></i><i style="height:16px;background:#C43C3C"></i></div><div class="dfoot">判断が分かれる</div></div>
-          <div class="col"><div class="dlab">予測 $q_x$</div><div class="bars"><i style="height:30px;background:#8A4B9E"></i><i style="height:38px;background:#8A4B9E"></i><i style="height:18px;background:#C3A6D1"></i></div><div class="dfoot">2つの要因が混ざる</div></div>
+          <div><div class="bars"><i class="a" style="height:46%"></i><i class="a" style="height:35%"></i><i class="a" style="height:19%"></i></div><small>真の分布 $p_x$．判断が分かれる</small></div>
+          <div><div class="bars"><i class="b" style="height:35%"></i><i class="b" style="height:44%"></i><i class="b" style="height:21%"></i></div><small>予測 $q_x$．2つの要因が混ざる</small></div>
         </div>
-        <div class="concl">$H(p_x,q_x) = H(p_x) + D_{KL}(p_x \,\|\, q_x)$<div class="ctext">単一ラベルでは2項を分けられない</div></div>
+        <p>$H(p_x,q_x) = H(p_x) + D_{KL}(p_x \,\|\, q_x)$<br>単一ラベルでは2項を分けられない．</p>
       </div>
     </div>
     <figcaption>
       <div><b>図4: 決定論的な標本と，曖昧な標本の対比．</b></div>
       <div>等号でモデル誤差を取り出せる標本と，取り出せない標本の違いを見るための図である．</div>
       <div>左は真の分布が1点に集中するので，損失の全体がモデル誤差になる．右は真の分布も広がるので，損失に2つの要因が混ざる．</div>
-      <div>棒の高さは説明のために作った値である．</div>
+      <div class="src">棒の高さは説明のために作った値である．</div>
     </figcaption>
   </figure>
 </section>
@@ -463,8 +459,8 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
   <div class="sec-no">5</div>
   <h2>2つの推定の実装には，どんな不備が残るか</h2>
   <p class="ans">多数決のラベルを使う推定は，不確実性をモデル誤差に数えてしまう．複数のアノテータの分布を使う推定は，人数が少ないと $H$ を小さく見積もる．</p>
-  <div class="compare">
-    <div class="method p">
+  <div class="compare wide">
+    <div class="method">
       <h3>多数決のハードラベルで評価する（近似）</h3>
       <ul>
         <li>多数決のラベル $y_{\mathrm{maj}}$ を確率1とみなし，$H(p_x) = 0$ を仮定する</li>
@@ -472,7 +468,7 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
         <li><b>不備2（較正の歪み）:</b> 曖昧な標本で確信の強すぎるモデルを，高く評価する</li>
       </ul>
     </div>
-    <div class="method teal">
+    <div class="method">
       <h3>複数のアノテータの経験分布を使う <span class="pill todo">小標本の偏りは未補正</span></h3>
       <ul>
         <li>$K$ 人の評定の割合 $\hat{p}_x$ で，$H(\hat{p}_x)$ と $D_{KL}(\hat{p}_x\,\|\,q_x)$ を別々に推定する</li>
@@ -494,7 +490,7 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
 <section id="scope">
   <div class="sec-no">7</div>
   <h2>言えること・言えないこと</h2>
-  <div class="note strict"><b>言える（仮定は $p_x \ll q_x$ の1つ）:</b> 同じデータセットの上での2つのモデルの損失の差 $H(p,q_A) - H(p,q_B)$ は，$D_{KL}(p\,\|\,q_A) - D_{KL}(p\,\|\,q_B)$ に等しい．$H(p_x) = 0$ の標本では，$-\log q_x(y^*) = D_{KL}(p_x\,\|\,q_x)$ である．粗視化した損失は，元の $D_{KL}$ の下界になる．</div>
+  <div class="note strict"><b>言える（仮定は $p_x \ll q_x$ の1つだけ）:</b> 同じデータセットの上での2つのモデルの損失の差 $H(p,q_A) - H(p,q_B)$ は，$D_{KL}(p\,\|\,q_A) - D_{KL}(p\,\|\,q_B)$ に等しい．$H(p_x) = 0$ の標本では，$-\log q_x(y^*) = D_{KL}(p_x\,\|\,q_x)$ である．粗視化した損失は，元の $D_{KL}$ の下界になる．</div>
   <div class="note warn"><b>言えない:</b> 単一のハードラベルの平均損失だけから，1つのモデルの $D_{KL}(p\,\|\,q)$ の絶対値を取り出すこと．粗視化した下界が元の値にどれだけ近いかは，実データで検証していない．</div>
   <p><strong>誇張しない言い方:</strong> 「損失からモデル誤差を完全に分離できる」ではなく，「モデルの間のKLの差は等号で比べられ，絶対値は，決定論的な標本と粗視化から下界を押さえられる」と言う．</p>
 </section>
@@ -516,7 +512,7 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
 <section id="refmap">
   <div class="sec-no">9</div>
   <h2>参照マップ</h2>
-  <div class="tbl-wrap">
+  <div class="tbl-wrap wide">
   <table>
     <thead><tr><th>内容</th><th>所在</th></tr></thead>
     <tbody>
@@ -538,7 +534,7 @@ footer{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);font-
 </div>
 <div id="pop" popover></div>
 <script>
-/* 図2の計算．nodeからも読める（検算用） */
+/* 図の計算．nodeからも読める（検算と，初期状態の図の埋め込みに使う） */
 var LAB = (function () {
   var H = function (p) { return -p.reduce(function (s, x) { return s + (x > 0 ? x * Math.log(x) : 0); }, 0); };
   var KL = function (p, q) { return p.reduce(function (s, x, i) { return s + (x > 0 ? x * Math.log(x / q[i]) : 0); }, 0); };
@@ -546,40 +542,79 @@ var LAB = (function () {
   var mix = function (q0, p, lam) { return q0.map(function (x, i) { return (1 - lam) * x + lam * p[i]; }); };
   return {H: H, KL: KL, CE: CE, mix: mix};
 })();
-if (typeof module !== 'undefined') module.exports = LAB;
+
+/* 図の描画．状態と幅を受け取り，SVGとHTMLの文字列を返す（DOMに触れないので，nodeでも動く） */
+var FIG = (function () {
+  var L = LAB;
+  var P = {det: [1, 0, 0], mild: [0.7, 0.2, 0.1], amb: [0.4, 0.35, 0.25]};
+  var P_NAME = {det: '1点に集中', mild: 'やや曖昧', amb: '曖昧'};
+  var Q0 = [0.2, 0.5, 0.3], AXIS = 1.7;
+  var initial = function () { return {p: 'mild', lam: 0}; };
+  var f2 = function (x) { return x.toFixed(2); }, f3 = function (x) { return x.toFixed(3); };
+
+  // SVGの部品
+  var r1 = function (v) { return Math.round(v * 10) / 10; };
+  var at = function (o) { var s = ''; Object.keys(o).forEach(function (k) { if (o[k] !== undefined && o[k] !== '') s += ' ' + k + '="' + o[k] + '"'; }); return s; };
+  var rect = function (x, y, w, h, cls, rx) { return '<rect' + at({x: r1(x), y: r1(y), width: r1(Math.max(w, 0)), height: r1(h), rx: rx, class: cls}) + '/>'; };
+  var line = function (x1, y1, x2, y2, cls) { return '<line' + at({x1: r1(x1), y1: r1(y1), x2: r1(x2), y2: r1(y2), class: cls}) + '/>'; };
+  var text = function (x, y, s, cls, anchor) { return '<text' + at({x: r1(x), y: r1(y), class: cls, 'text-anchor': anchor}) + '>' + s + '</text>'; };
+  // 記号は，KaTeXの数式用のフォントと添字で組む（SVGの文字にはTeXを書けない）
+  var sym = function (base, idx) { return '<tspan class="m">' + base + '</tspan>' + (idx === undefined ? '' : '<tspan class="sb" dy="3">' + idx + '</tspan><tspan dy="-3">&#8203;</tspan>'); };
+  var svg = function (W, H, label, body) { return '<svg class="fg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + Math.ceil(H) + '" width="' + W + '" height="' + Math.ceil(H) + '" role="img" aria-label="' + label + '">' + body + '</svg>'; };
+  // 広い画面では，行の名前を左の余白に，数値を右の余白に書く．狭い画面では行の上に書く
+  var frame = function (W) {
+    var wide = W >= 700, F = {wide: wide, x0: wide ? 132 : 1, x1: W - (wide ? 172 : 1)};
+    F.row = function (y, name, value) { return wide ? text(0, y + 17, name, 'b') + text(F.x1 + 14, y + 17, value, '') : text(F.x0, y - 7, name + '　' + value, ''); };
+    return F;
+  };
+
+  // 図2: 上は2つの分布，下は2項の和とクロスエントロピー（同じ軸の上の長さ）
+  function decomp(S, W) {
+    var p = P[S.p], lam = S.lam / 20, q = L.mix(Q0, p, lam), h = L.H(p), kl = L.KL(p, q), ce = L.CE(p, q);
+    var F = frame(W), pw = F.x1 - F.x0, half = (pw - 28) / 2, hB = 84, y0 = 40, o = '';
+    [[p, 'A', '真の分布 ', 'p'], [q, 'B', '予測 ', 'q']].forEach(function (d, k) {
+      var gx = F.x0 + k * (half + 28), bw = Math.min(56, half / 3 - 12);
+      o += text(gx, 14, d[2] + sym(d[3], 'x'), 'b') + line(gx, y0 + hB + 0.5, gx + half, y0 + hB + 0.5, 'axis');
+      d[0].forEach(function (v, i) {
+        var cx = gx + (i + 0.5) * half / 3;
+        o += rect(cx - bw / 2, y0 + hB - v * hB, bw, v * hB, d[1], 2) + text(cx, y0 + hB - v * hB - 5, f2(v), 'in', 'middle') + text(cx, y0 + hB + 16, 'クラス' + (i + 1), 'mut', 'middle');
+      });
+    });
+    var gap = F.wide ? 8 : 30, yS = y0 + hB + (F.wide ? 52 : 66), yC = yS + 26 + gap, X = function (v) { return F.x0 + v / AXIS * pw; };
+    var seg = function (a, b, y, cls, lab) { return b - a < 1e-9 ? '' : rect(X(a) + 1, y, X(b) - X(a) - 2, 26, cls, 3) + (X(b) - X(a) >= 84 ? text((X(a) + X(b)) / 2, y + 17, lab, 'in on', 'middle') : ''); };
+    o += F.row(yS, '2項の和', f3(h) + ' + ' + f3(kl) + ' = ' + f3(h + kl)) + seg(0, h, yS, 'A', '不確実性 ' + f3(h)) + seg(h, h + kl, yS, 'B', 'モデル誤差 ' + f3(kl));
+    o += F.row(yC, 'クロスエントロピー', f3(ce) + ' nats／sample') + seg(0, ce, yC, 'cell pick', f3(ce));
+    o += line(X(ce), yS - 6, X(ce), yC + 32, 'guide k') + line(F.x0, yC + 32, F.x1, yC + 32, 'axis');
+    [0, 0.5, 1, 1.5].forEach(function (v) { o += line(X(v), yC + 32, X(v), yC + 36, 'axis') + text(X(v), yC + 50, String(v), 'mut', v === 0 ? 'start' : 'middle'); });
+    return {
+      svg: svg(W, yC + 56, '真の分布は (' + p.map(f2).join(', ') + ')，予測は (' + q.map(f2).join(', ') + ')．不確実性 ' + f3(h) + ' とモデル誤差 ' + f3(kl) + ' の和は ' + f3(h + kl) + ' で，クロスエントロピー ' + f3(ce) + ' と一致する．', o),
+      note: h === 0 ? '不確実性が0なので，損失の全体がモデル誤差である．' : '2項の和 ' + f3(h + kl) + ' は，クロスエントロピー ' + f3(ce) + ' と一致する．',
+      state: '表示している状態: 真の分布「' + P_NAME[S.p] + '」，予測を真の分布に ' + (lam * 100).toFixed(0) + '% 近づけた．',
+      h: h, kl: kl, ce: ce
+    };
+  }
+  return {W0: 836, initial: initial, decomp: decomp};
+})();
+if (typeof module !== 'undefined') module.exports = {LAB: LAB, FIG: FIG};
 
 if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', function () {
   var $ = function (id) { return document.getElementById(id); };
 
   // 操作できる図: 状態は1個．操作は S を書き換えて render() を呼ぶだけにする
-  var P = {det: [1, 0, 0], mild: [0.7, 0.2, 0.1], amb: [0.4, 0.35, 0.25]};
-  var P_NAME = {det: '1点に集中', mild: 'やや曖昧', amb: '曖昧'};
-  var Q0 = [0.2, 0.5, 0.3], AXIS = 1.7;
-  var S = {p: 'mild', lam: 0};
-  var f3 = function (x) { return x.toFixed(3); };
-  var bars = function (v, color) { return v.map(function (x) { return '<i style="height:' + (68 * x).toFixed(1) + 'px;background:' + color + '"></i>'; }).join(''); };
-  var vec = function (v) { return '(' + v.map(function (x) { return x.toFixed(2); }).join(', ') + ')'; };
-
+  var S = FIG.initial(), lastW = 0, printing = false;
   function render() {
-    var p = P[S.p], lam = S.lam / 20, q = LAB.mix(Q0, p, lam);
-    var h = LAB.H(p), kl = LAB.KL(p, q), ce = LAB.CE(p, q);
-    console.assert(Math.abs(h + kl - ce) < 1e-12, '分解の恒等式が成り立っていない');
-    $('bars-p').innerHTML = bars(p, 'var(--teal)');
-    $('bars-q').innerHTML = bars(q, 'var(--plum)');
-    $('foot-p').textContent = vec(p);
-    $('foot-q').textContent = vec(q);
-    $('lam-out').textContent = (lam * 100).toFixed(0) + '%';
-    $('stack').innerHTML = '<div class="h" style="width:' + (100 * h / AXIS) + '%">H ' + f3(h) + '</div><div class="k" style="width:' + (100 * kl / AXIS) + '%">KL ' + f3(kl) + '</div>';
-    $('stack').setAttribute('aria-label', 'エントロピー ' + f3(h) + ' と KLダイバージェンス ' + f3(kl) + ' の和は ' + f3(h + kl));
-    $('ce-v').innerHTML = '<div>エントロピー H(p<sub>x</sub>) = <b>' + f3(h) + '</b></div>' +
-      '<div>KLダイバージェンス = <b>' + f3(kl) + '</b></div>' +
-      '<div>2項の和 = ' + f3(h + kl) + '，クロスエントロピー = ' + f3(ce) + '．一致する．</div>' +
-      (h === 0 ? '<div style="color:var(--teal);font-weight:700">H(p<sub>x</sub>) = 0 なので，損失の全体がKLダイバージェンスである．</div>' : '');
-    $('ce-state').textContent = '表示している状態: 真の分布「' + P_NAME[S.p] + '」，予測を真の分布に ' + (lam * 100).toFixed(0) + '% 近づけた．';
+    // 印刷では，画面の幅に関係なく，広い幅の配置で描く
+    lastW = printing ? FIG.W0 : Math.max(300, Math.floor($('g-decomp').clientWidth));
+    var d = FIG.decomp(S, lastW);
+    console.assert(Math.abs(d.h + d.kl - d.ce) < 1e-12, '分解の恒等式が成り立っていない');
+    $('g-decomp').innerHTML = d.svg; $('n-decomp').textContent = d.note; $('s-decomp').textContent = d.state;
+    $('lam-out').textContent = (S.lam * 5) + '%';
   }
   document.addEventListener('change', function (e) { var d = e.target.dataset || {}; if (d.p) { S.p = d.p; render(); } });
   $('lam').addEventListener('input', function (e) { S.lam = +e.target.value; render(); });
   render();
+  // 幅が変わったら描き直す（文字の大きさを保つため，SVGは実際の幅で描く）
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!printing && Math.floor($('g-decomp').clientWidth) !== lastW) render(); }).observe($('g-decomp'));
 
   // 用語の説明をその場に出す（Popover APIの無いブラウザでは，リンクとして用語の節へ移る）
   var pop = $('pop');
@@ -594,7 +629,7 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
   });
 
   // 目次: 狭い画面では畳み，読んでいる節を示す
-  var toc = $('toc'), narrow = matchMedia('(max-width:1099px)'), links = [].slice.call(toc.querySelectorAll('a'));
+  var toc = $('toc'), narrow = matchMedia('(max-width:1199px)'), links = [].slice.call(toc.querySelectorAll('a'));
   var fold = function () { toc.open = !narrow.matches; };
   fold(); narrow.addEventListener('change', fold);
   toc.addEventListener('click', function (e) { if (e.target.closest('a') && narrow.matches) toc.open = false; });
@@ -606,7 +641,8 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
   }, {rootMargin: '-15% 0px -75% 0px'});
   document.querySelectorAll('main > header[id], main > section[id]').forEach(function (s) { io.observe(s); });
   // 印刷では，畳んだ答えも開いて出す
-  addEventListener('beforeprint', function () { document.querySelectorAll('details').forEach(function (d) { d.open = true; }); });
+  addEventListener('beforeprint', function () { document.querySelectorAll('details').forEach(function (d) { d.open = true; }); printing = true; render(); });
+  addEventListener('afterprint', function () { printing = false; render(); });
 });
 </script>
 </body>
