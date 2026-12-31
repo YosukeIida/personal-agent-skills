@@ -76,6 +76,9 @@ uv run --script <このskillのディレクトリ>/scripts/check_note.py notes/<
 uv run python scripts/check_notes_convention.py
 ```
 
+nodeが使えない環境では，図の埋め込みを省いてよい．そのときは，図の描画先に置いた印（`fig:名前.キー`のコメント）を消し，
+`<noscript>`に「操作できる図は描かれない」と書く（印を空のまま残すと，`check_note.py`が知らせる）．
+
 `check_note.py`が見ない次の点は，**ブラウザで開き，スクリーンショットを自分で見て**確認する（書いたHTMLを読むだけで済ませない）．
 
 - 数式が全て描画されるか（`.katex-error` が0個，生の `$` が残っていない）
