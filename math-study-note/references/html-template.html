@@ -74,7 +74,7 @@ main li{margin:.3rem 0}
 /* 問いの見出しの直下に置く，答えの行 */
 .ans{font:700 1rem/1.85 var(--sans);border-left:3px solid var(--ink);padding:.1rem 0 .1rem 1rem;margin:0 0 1.4rem}
 /* 欄外の注．注を付ける文の直後に，段落の中の span として置く．その行の高さから欄外に出る */
-.mn{display:block;float:right;clear:right;width:var(--side);margin:.4rem calc(-1 * (var(--side) + var(--gap))) .8rem 0;font:500 12.5px/1.75 var(--sans);color:var(--sub);word-break:auto-phrase}
+.mn{display:block;float:right;clear:right;width:var(--side);margin:.4rem calc(-1 * (var(--side) + var(--gap))) .8rem 0;font:500 12.5px/1.75 var(--sans);color:var(--sub)}
 .note{border-left:3px solid var(--rule);padding:.3rem 0 .3rem 1rem;margin:1.3rem 0}
 .note.strict{border-color:var(--eq)}.note.strict > b:first-child{color:var(--eq)}
 .note.warn{border-color:var(--ng)}.note.warn > b:first-child{color:var(--ng-ink)}
@@ -124,7 +124,8 @@ table.num tfoot td{border-top:1.5px solid var(--ink);border-bottom:none;font-wei
 .derive .why{font:500 12.5px/1.75 var(--sans);color:#3d4553}
 
 /* 図 */
-.fig{background:var(--band);border-radius:6px;padding:1.2rem 1.5rem 1.3rem;margin:1.9rem 0 2.3rem;font-family:var(--sans);font-size:13px;line-height:1.75;word-break:auto-phrase}
+.fig{background:var(--band);border-radius:6px;padding:1.2rem 1.5rem 1.3rem;margin:1.9rem 0 2.3rem;font-family:var(--sans);font-size:13px;line-height:1.75}
+.fig-h,.map-h,.map-k,.chip{word-break:auto-phrase}
 .fig-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.3rem 1rem;font-weight:700;font-size:14px;margin-bottom:.9rem}
 .kind{display:flex;flex-wrap:wrap;gap:.4rem;font-weight:500;font-size:12px;color:var(--sub)}
 .kind span{border:1px solid #c5cbd6;border-radius:99px;padding:0 .6rem;background:#fff;white-space:nowrap}
