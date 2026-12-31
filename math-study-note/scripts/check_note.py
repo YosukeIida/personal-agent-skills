@@ -20,8 +20,8 @@ def check(path: Path) -> list[str]:
     html = path.suffix == ".html"
     prose = MATH_OR_CODE.sub("", text)
 
-    if path.parent.name != "notes" or not re.fullmatch(r"\d{8}_.+_study_note\.(md|html)", path.name):
-        errs.append("置き場所と名前がnotes/YYYYMMDD_<topic>_study_note.{md,html}でない")
+    if path.parent.name != "notes" or not re.fullmatch(r"\d{4}-?\d{2}-?\d{2}_.+_study_note\.(md|html)", path.name):
+        errs.append("置き場所と名前がnotes/YYYYMMDD_<topic>_study_note.{md,html}でない（日付はYYYY-MM-DDでもよい）")
     for m in re.finditer(r"\[\d+(?:\s*[,\-–]\s*\d+)*\]", prose):
         errs.append(f"番号だけの文献参照{m.group()}がある．著者・年・短い論文名で書く")
     for m in re.finditer(r"図\d+[a-z′']", prose):
@@ -41,7 +41,16 @@ def check(path: Path) -> list[str]:
     if html:
         for sec in REQUIRED_SECTIONS:
             if not re.search(rf'<section\b[^>]*\bid="{sec}"', text):
-                errs.append(f'<section id="{sec}">が無い（§01・§04・§10・§11は落とさない）')
+                errs.append(f'<section id="{sec}">が無い（層の地図map・障害obstacle・言えること／言えないことscope・参照マップrefmapは落とさない）')
+        for tag in re.findall(r'<script\b[^>]*\bsrc="https?://[^>]*>', text):
+            if "integrity=" not in tag:
+                errs.append(f"外部のscriptにintegrityが無い: {tag[:80]}")
+        operable = r"<(input|button|select)\b"
+        for fig in re.findall(r"<figure\b.*?</figure>", text, re.S):
+            if re.search(operable, fig) and "初期状態" not in fig:
+                errs.append("操作できる図に「初期状態」の説明が無い．操作しなくても読める結論をキャプションに書く")
+        if re.search(operable + r"|<details\b", text) and "@media print" not in text:
+            errs.append("畳む要素か操作部があるのに@media printが無い．印刷では開いて出し，操作部は消す")
     return errs
 
 

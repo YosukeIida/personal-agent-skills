@@ -19,7 +19,6 @@ done
 t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/notes"
 cp math-study-note/references/html-template.html "$t/notes/20260101_t_study_note.html"
-touch "$t/notes/YYYYMMDD_xxx.md" "$t/DESIGN.md"
 uv run -q --script math-study-note/scripts/check_note.py "$t/notes/20260101_t_study_note.html" \
   || ng 'math-study-note: html-template.htmlがcheck_note.pyを通らない'
 
